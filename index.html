@@ -1543,7 +1543,7 @@
   }
 
   .aviso-posp{display:none!important}
-  .posp-notifs{position:fixed;top:84px;right:96px;z-index:1900;width:min(380px,calc(100vw - 112px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
+  .posp-notifs{position:fixed;top:calc(84px + var(--ordt-alto,0px));right:96px;z-index:1900;width:min(380px,calc(100vw - 112px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
   .posp-notifs[hidden]{display:none}
   .posp-notif{pointer-events:auto;position:relative;background:var(--paper);color:var(--ink);border:1px solid color-mix(in srgb,var(--neg) 55%,var(--rule-strong));border-left:5px solid var(--neg);
     border-radius:var(--r-md);box-shadow:var(--sh-3);padding:10px 38px 10px 12px;animation:posp-in .35s var(--ease-out)}
@@ -2696,7 +2696,7 @@
     .masthead-inner{padding-top:calc(12px + var(--esquina-alto))!important}
     .masthead-inner>div:first-child{top:calc(50% + var(--esquina-alto) / 2)!important}
   }
-  @media (min-width:701px){ .posp-notifs{top:calc(84px + var(--esquina-alto))} }
+  @media (min-width:701px){ .posp-notifs{top:calc(84px + var(--esquina-alto) + var(--ordt-alto,0px))} }
 
   /* iPhone: la zona de la hora/batería (barra del sistema) toma el verde oscuro del encabezado, que se extiende por detrás de ella */
   @supports(padding:max(0px)){
@@ -2758,10 +2758,16 @@
   .tag.pagado{background:color-mix(in srgb,var(--ok) 16%,var(--paper));color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
   body.dark .tag.pagado{color:#8fd6a5}
   .ord-grupo.pagado-aparte,.ord-grupo.pagado-grupo{margin-top:14px;border-top:3px solid var(--ok)}
+  .ord-grupo.preaprobado-aparte{margin-top:14px;border-top:3px solid var(--warn)}
   .ord-pag-nota{font-size:11.5px;color:var(--ink-soft);padding:6px 10px 2px}
   .ord-fila.ya-pagado .ord-main b,.ord-item.pagado .ord-nombre{opacity:.85}
   .ord-sq.pg{--c:var(--ok);font-weight:700;font-size:15px;font-family:var(--f-ui)}
   #abonar-modal{z-index:3600}
+  #dif-modal{z-index:3700}
+  .dif-box{width:min(380px,100%)}
+  .dif-preg{margin:0 0 10px}
+  #dif-fecha{width:100%;box-sizing:border-box;font-size:15px;padding:8px 10px;margin-bottom:6px}
+  .cp-editor .cp-diferida-input{display:none!important}
   .abonar-box{width:min(460px,100%)}
   .abonar-res{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-bottom:6px}
   .abonar-imp{flex-basis:100%;font-weight:700;font-size:15px}
@@ -2770,6 +2776,85 @@
   .abonar-box .cp-editor,.abonar-box .cp-editor.dividido{position:static!important;transform:none!important;box-shadow:none;border:1px solid var(--rule-strong);width:auto;top:auto!important;left:auto!important}
   .abonar-box .cp-row{flex-wrap:wrap;gap:6px}
   .abonar-box .cp-metodo-input{max-width:none;flex:1 1 150px;font-size:13px;padding:5px 7px}
+
+  /* "Nueva orden": separado de la tarjeta de abajo y sin que se corte su sombra */
+  #ord-tabs{margin-bottom:14px;overflow:visible}
+  @media (max-width:700px){ #ord-tabs{margin-bottom:12px} }
+
+  /* Desglose: sugerencias de períodos anteriores + editor de tarjeta - impuestos */
+  #dz-sug{position:fixed;z-index:3900;background:var(--paper);color:var(--ink);border:1px solid var(--rule-strong);border-radius:var(--r-md,10px);box-shadow:0 10px 30px rgba(0,0,0,.28);max-height:280px;overflow:auto;padding:4px}
+  #dz-sug[hidden]{display:none}
+  .dz-sug-tit{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);padding:4px 8px 5px}
+  .dz-sug-it{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:13px}
+  .dz-sug-it b{font-weight:600}
+  .dz-sug-it span{font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
+  .dz-sug-it:hover,.dz-sug-it.on{background:color-mix(in srgb,var(--ing) 16%,var(--paper));outline:1px solid color-mix(in srgb,var(--ing) 45%,transparent)}
+  .dzi-fecha{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .dzi-fecha label{font-size:12px;font-weight:600}
+  .dzi-fecha input[type=date]{width:auto;max-width:190px;flex:none}
+  .dzi-lineas{display:flex;flex-direction:column;gap:6px}
+  .dzi-linea{display:flex;align-items:center;gap:8px}
+  .dzi-linea .dzi-det{flex:1 1 220px;min-width:0}
+  .dzi-linea .dzi-imp{flex:0 0 150px;text-align:right}
+  .dzi-pie{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--rule)}
+  .dzi-tot{margin-left:auto;font-size:12.5px;color:var(--ink-soft)} .dzi-tot.ok{color:var(--ok);font-weight:600}
+  .dzi-guardar{font-weight:600}
+  @media (max-width:700px){ .dzi-linea .dzi-imp{flex-basis:110px} .dzi-tot{margin-left:0;flex-basis:100%;order:3} }
+
+  input[data-dz-sug],.dzi-det{text-transform:uppercase}
+
+  /* Ítem único "Tarjeta de Crédito": desglose por sección y carga del resumen */
+  #wrap-cargar-resumen{grid-column:span var(--rsp,3)}
+  #btn-cargar-resumen{width:100%;font-weight:600}
+  @media (max-width:700px){ #wrap-cargar-resumen{grid-column:1/-1} }
+  .tcu-total{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:8px 10px;margin-bottom:8px;background:var(--ledger);border:1px solid var(--rule-strong);border-radius:var(--r-md,10px);font-size:12.5px}
+  .tcu-total-fin{margin-left:auto;font-size:14px}
+  .tcu-barra{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px}
+  .tcu-cotiz{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+  .tcu-cotiz input{width:120px;text-align:right}
+  .tcu-sec{margin-bottom:10px}
+  .tcu-sec-tit{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-bottom:2px solid var(--ink);padding:2px 0;margin-bottom:4px}
+  .tcu-sec-tit small{font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-soft)}
+  .tcu-grupo{margin-bottom:6px}
+  .tcu-grupo-tit{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--ink-soft);padding:3px 0}
+  .tcu-fila .tcu-rg-chk{font-size:11.5px;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+  .tcu-rg{opacity:.6;font-style:italic;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .tcu-rg.on{opacity:1;font-style:normal;background:color-mix(in srgb,var(--warn) 14%,transparent)}
+  .tcu-manual{margin-top:6px;font-size:12px}
+  .tcu-manual summary{cursor:pointer;font-weight:600}
+  .tcu-manual-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .tcu-manual-grid input[data-tcm="detalle"]{flex:1 1 180px}
+  .tcu-manual-grid input[data-tcm="bruto"]{width:120px;text-align:right}
+  .tcr-box{width:min(680px,100%)}
+  .tcr-estado{margin:8px 0;font-size:13px}
+  .tcr-rojo{color:var(--neg)}
+  .tcr-meta{margin:10px 0 6px;font-size:13px}
+  .tcr-aviso{background:color-mix(in srgb,var(--warn) 16%,var(--paper));border:1px solid var(--warn);border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:8px}
+  .tcr-ok{color:var(--ok);font-size:12.5px;margin-bottom:8px}
+  .tcr-tj{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:7px 0;border-top:1px solid var(--rule)}
+  .tcr-tj small{color:var(--ink-soft)}
+  .tcr-imp{font-size:12.5px;padding:8px 0;border-top:1px solid var(--rule)}
+  .tcr-cot{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;padding:8px 0;border-top:1px solid var(--rule)}
+  .tcr-cot input{width:140px;text-align:right}
+  .tcr-total{font-size:13.5px;padding:8px 0}
+
+  /* Avisos de órdenes de pago: tarjetas chicas que emergen de la campana, sin tapar el sitio */
+  .ord-toasts{position:fixed;z-index:2600;width:min(320px,calc(100vw - 16px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .ord-toasts[hidden],.ord-toasts.oculto{display:none}
+  .ordt{pointer-events:auto;position:relative;display:flex;align-items:stretch;background:var(--paper);color:var(--ink);border:1px solid var(--rule-strong);border-left:5px solid var(--accent,#B8791F);border-radius:var(--r-md,10px);box-shadow:var(--sh-3,0 8px 24px rgba(0,0,0,.22));transform-origin:calc(100% - var(--caret,30px)) -10px;animation:ordt-in .28s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i,0)*60ms)}
+  .ordt:first-child::before{content:"";position:absolute;top:-6px;right:var(--caret,30px);width:10px;height:10px;background:var(--paper);border-top:1px solid var(--rule-strong);border-left:1px solid var(--rule-strong);transform:rotate(45deg)}
+  .ordt-main{all:unset;box-sizing:border-box;flex:1;min-width:0;cursor:pointer;padding:9px 6px 9px 11px;display:flex;flex-direction:column;gap:2px}
+  .ordt-main:hover .ordt-txt{text-decoration:underline}
+  .ordt-main:focus-visible{outline:2px solid var(--ok);outline-offset:-2px}
+  .ordt-tit{font-family:var(--f-ui,inherit);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+  .ordt-txt{font-size:12.5px;line-height:1.35;text-transform:none;letter-spacing:0}
+  .ordt-x{flex:0 0 auto;align-self:flex-start;width:26px;height:26px;margin:5px 5px 0 0;padding:0;border-radius:50%;background:transparent;color:var(--ink-soft);border:1px solid transparent;font-size:12px;line-height:1;cursor:pointer}
+  .ordt-x:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);border-color:var(--rule-strong)}
+  .ordt-pie{pointer-events:auto;display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+  .ordt-pie button{padding:4px 11px;font-size:10.5px;border-radius:999px;background:var(--ink);color:var(--paper);border:none;box-shadow:var(--sh-2,0 2px 8px rgba(0,0,0,.2));cursor:pointer}
+  .ordt-pie .ordt-todos{background:var(--paper);color:var(--ink);border:1px solid var(--rule-strong)}
+  @keyframes ordt-in{from{opacity:0;transform:translateY(-10px) scale(.92)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.ordt{animation:none}}
 </style>
 </head>
 <body>
@@ -3087,6 +3172,7 @@
           <div class="field" id="wrap-metodo-tent"><label for="f-metodo-tent" title="Solo es una recomendación: en Registrados se muestra en cursiva/anaranjado como orientativo y se puede cambiar. Se confirma al marcar el pago.">Método tentativo</label>
             <select id="f-metodo-tent"></select>
           </div>
+          <div class="field" id="wrap-cargar-resumen" hidden><label>Resumen de tarjeta</label><button type="button" class="tcr-btn" id="btn-cargar-resumen" data-tc-cargar="form">Cargar el resumen</button></div>
           <div class="toggles" id="wrap-toggles">
             <div class="field" id="wrap-pago"><label for="f-pago" id="lbl-pago">Pagado</label><div style="padding:8px 0"><input type="checkbox" id="f-pago"></div></div>
             <div class="field" id="wrap-pospuesto" hidden><label for="f-pospuesto" title="El gasto sigue impago y pendiente, pero no se va a abonar en el corto plazo: no se pinta en rojo y no aparece en Pagos semanales hasta que le saques esta marca.">Pospuesto</label><div style="padding:8px 0"><input type="checkbox" id="f-pospuesto"></div></div>
@@ -3774,6 +3860,7 @@ async function load(){
     if(!modoPrueba) kvUltimo=docsParaGuardar();   // punto de partida: lo que hay en la base; de acá en más se escribe solo lo que cambie
   }
   normalizarFijosLista();  // arranque sin datos previos: siembra la lista base una vez
+  if(migrarTarjetaUnica()) save();   // "Tarjeta de Crédito" reemplaza a tarjeta impuestos / pesos / usd (desde dic-2026)
   actualizarBtnRestaurar();
   fillRubros(); pintarFxRubros(); pintarFijosExtra(); pintarMetodosPago(); pintarFxMetodosQuitar(); render();
   avisarPospuestos(!$('movs-body').hidden);
@@ -4908,6 +4995,11 @@ function itemsEnOrdenesActivas(exceptoId){
   return m;
 }
 
+// Movimientos que ya fueron autorizados en otra orden (rowId → número de esa orden).
+function itemsAprobadosEnOtras(exceptoId){
+  const m={}; OrdenesDB.lista.forEach(o=>{ if(o.id===exceptoId) return; (o.items||[]).forEach(i=>{ if(i.aut&&!i.rech) m[i.rowId]=o.id; }); });
+  return m;
+}
 // Tasas municipales sin datos para pagar: "SERVICIOS SANITARIOS MEDIDOS" y "SERVICIOS PÚBLICOS URBANOS" (todas sus
 // variantes: 7460, 8350, 9251). Mientras no tengan fecha de vencimiento, ni estén en una orden de pago, ni estén pagos,
 // se muestran en gris (letra blanca, cursiva) y al final de Registrados y de las opciones al armar una orden.
@@ -5003,11 +5095,11 @@ function pintarPopoverNotif(){
 let firmaAutorizados='';
 function procesarCambiosOrdenes(primera){
   const e=miEmail(), mias=misOrdenes(), avisos=[];
-  const av=(id,texto)=>avisos.push({id,texto});
+  const av=(id,texto,ts)=>avisos.push({id,texto,ts:ts||''});
   const esPrimera=(!ordenesPrevias || primera);
   if(esPrimera){
     // Al entrar: lo que está esperando a esta persona (José: órdenes por autorizar; quien emite: respuestas y cambios sin leer)
-    notificacionesOrdenes().filter(x=>x.fuerte).forEach(x=>av(x.id,x.texto));
+    notificacionesOrdenes().filter(x=>x.fuerte&&!avisoCerrado(x.id,x.ts)).forEach(x=>av(x.id,x.texto,x.ts));
   } else {
     mias.forEach(o=>{
       const p=ordenesPrevias[o.id], est=estadoOrden(o);
@@ -5038,24 +5130,54 @@ setInterval(()=>{ if(ordenesPrevias) procesarCambiosOrdenes(false); },30000);
 // el sistema, cada vez que la otra persona autoriza/rechaza/pregunta/responde/modifica o emite una orden.
 // Queda abierta hasta que se la cierra; si llegan más avisos con el popup abierto, se suman a la lista.
 let ordPopupItems=[];
+// Los avisos son tarjetas chicas que "salen" de la campana (arriba a la derecha) y no tapan el resto del sitio.
+// Al cerrar una, se recuerda (en este dispositivo, por usuario) y no vuelve a aparecer al reingresar,
+// salvo que esa orden tenga actividad posterior a la que se cerró.
+const claveAvisosCerrados=()=>'cop:opavisos:'+String(miEmail()||'').toLowerCase();
+function avisosCerrados(){ try{ return JSON.parse(localStorage.getItem(claveAvisosCerrados())||'{}')||{}; }catch(e){ return {}; } }
+function avisoCerrado(id,ts){ const t=avisosCerrados()[id]; if(!t) return false; return !ts||ts<=t; }
+function recordarAvisoCerrado(id){ const m=avisosCerrados(); m[id]=new Date().toISOString(); const k=Object.keys(m); if(k.length>200) k.sort((x,y)=>m[x].localeCompare(m[y])).slice(0,k.length-200).forEach(x=>delete m[x]); try{ localStorage.setItem(claveAvisosCerrados(),JSON.stringify(m)); }catch(e){} }
+const ORDT_MAX=4;
+function posicionarOrdToasts(){
+  const box=$('ord-toasts'); if(!box) return;
+  let ref=$('btn-notif'); let r=ref&&ref.getBoundingClientRect();
+  if(!r||!r.width){ ref=$('mh-menu-btn'); r=ref&&ref.getBoundingClientRect(); }
+  const hd=document.querySelector('header.masthead'), hb=hd?hd.getBoundingClientRect().bottom:60;
+  const top=Math.max(r&&r.width?r.bottom:0,hb)+10, der=(window.innerWidth<=700||!(r&&r.width))?8:Math.max(8,window.innerWidth-r.right-4);
+  box.style.top=top+'px'; box.style.right=der+'px';
+  const cx=r&&r.width?(r.left+r.width/2):window.innerWidth-30, borde=window.innerWidth-der;
+  box.style.setProperty('--caret',Math.max(14,Math.min(borde-cx-6,300))+'px');
+  document.documentElement.style.setProperty('--ordt-alto',box.hidden?'0px':(box.offsetHeight+10)+'px');
+}
 function pintarPopupOrdenes(){
-  $('ord-popup-tit').textContent = esAutorizador() ? 'Órdenes de pago para revisar' : 'Novedades en tus órdenes de pago';
-  $('ord-popup-lista').innerHTML = ordPopupItems.map(a=>`<button type="button" class="ord-popup-it" data-popup-orden="${esc(a.id)}">${esc(a.texto)}</button>`).join('');
+  const box=$('ord-toasts');
+  if(!ordPopupItems.length){ box.hidden=true; box.innerHTML=''; posicionarOrdToasts(); return; }
+  const vis=ordPopupItems.slice(0,ORDT_MAX), resto=ordPopupItems.length-vis.length;
+  box.innerHTML=vis.map((a,i)=>`<div class="ordt" role="alert" style="--i:${i}"><button type="button" class="ordt-main" data-popup-orden="${esc(a.id)}" title="Abrir ${esc(a.id)}"><span class="ordt-tit">${esc(a.id)}</span><span class="ordt-txt">${esc(a.texto)}</span></button><button type="button" class="ordt-x" data-ordt-x="${esc(a.id)}" data-ordt-t="${esc(a.texto)}" aria-label="Cerrar aviso" title="Cerrar">✕</button></div>`).join('')
+    +((resto>0||ordPopupItems.length>1)?`<div class="ordt-pie">${resto>0?`<button type="button" class="ordt-mas" data-ordt-campana="1">+${resto} más en notificaciones</button>`:''}<button type="button" class="ordt-todos" data-ordt-cerrar-todos="1">Cerrar todos</button></div>`:'');
+  box.hidden=false; posicionarOrdToasts();
 }
 function mostrarPopupOrdenes(avisos){
   avisos.forEach(a=>{ if(!ordPopupItems.some(x=>x.id===a.id&&x.texto===a.texto)) ordPopupItems.push(a); });
   pintarPopupOrdenes();
-  $('ord-popup').hidden=false;
 }
-function cerrarPopupOrdenes(){ $('ord-popup').hidden=true; ordPopupItems=[]; }
-$('ord-popup-x').addEventListener('click',cerrarPopupOrdenes);
-$('ord-popup-cerrar').addEventListener('click',cerrarPopupOrdenes);
-$('ord-popup-ver').addEventListener('click',()=>{ cerrarPopupOrdenes(); toggleOrdenes(true); abrirPanelOrdenes(); setTimeout(()=>$('panel-ordenes').scrollIntoView({behavior:'smooth',block:'start'}),60); });
-$('ord-popup').addEventListener('click',e=>{
-  if(e.target===$('ord-popup')) return;
+function cerrarAvisoOrden(id,texto){
+  recordarAvisoCerrado(id);
+  ordPopupItems=ordPopupItems.filter(x=>x.id!==id);   // se cierran todos los avisos de esa orden
+  pintarPopupOrdenes();
+}
+function cerrarPopupOrdenes(){ ordPopupItems.forEach(a=>recordarAvisoCerrado(a.id)); ordPopupItems=[]; pintarPopupOrdenes(); }
+document.body.appendChild(Object.assign(document.createElement('div'),{id:'ord-toasts',className:'ord-toasts',hidden:true}));
+$('ord-toasts').setAttribute('role','region'); $('ord-toasts').setAttribute('aria-label','Avisos de órdenes de pago');
+$('ord-toasts').addEventListener('click',e=>{
+  const x=e.target.closest('[data-ordt-x]'); if(x){ cerrarAvisoOrden(x.dataset.ordtX,x.dataset.ordtT); return; }
+  if(e.target.closest('[data-ordt-cerrar-todos]')){ cerrarPopupOrdenes(); return; }
+  if(e.target.closest('[data-ordt-campana]')){ $('btn-notif').click(); return; }
   const b=e.target.closest('[data-popup-orden]'); if(!b) return;
-  const id=b.dataset.popupOrden; cerrarPopupOrdenes(); toggleOrdenes(true); abrirOrdenDetalle(id); $('panel-ordenes').scrollIntoView({behavior:'smooth',block:'start'});
+  const id=b.dataset.popupOrden; cerrarAvisoOrden(id); toggleOrdenes(true); abrirOrdenDetalle(id); $('panel-ordenes').scrollIntoView({behavior:'smooth',block:'start'});
 });
+window.addEventListener('resize',()=>{ if(ordPopupItems.length) posicionarOrdToasts(); });
+new MutationObserver(()=>{ $('ord-toasts').classList.toggle('oculto',!$('notif-pop').hidden); }).observe($('notif-pop'),{attributes:true,attributeFilter:['hidden']});
 // "Ventana emergente especial": al llegar una orden o un comentario, se despliega el panel de
 // Órdenes de pago (salvo que se esté en plena carga de otra orden, para no pisarla).
 function abrirPanelOrdenes(){
@@ -5528,7 +5650,7 @@ function filaCandidato(c,bloq,f){
   return `<div class="ord-fila${sel?' sel':''}${pag?' ya-pagado':''}${enOtra?' bloq':''}${c.gris?' serv-bloq':''}" data-ord-fila="${esc(i.rowId)}">
     <label class="ord-check"><input type="checkbox" data-ord-sel="${esc(i.rowId)}"${sel?' checked':''}${enOtra?' disabled':''}></label>
     <div class="ord-main"><b>${esc(i.item)}</b> <span class="ord-rubro">${esc(i.rubro)}</span>
-      ${pag?`<span class="tag pagado">${esc(textoPagoItem(i))}</span>`:''}${i.dividido&&!pag?'<span class="tag">pago dividido (saldo)</span>':''}${i.pospuesto?'<span class="tag pp">pospuesto</span>':''}${enOtra?`<span class="tag">ya está en ${esc(enOtra)}</span>`:''}${c.nota?`<span class="tag">${esc(c.nota)}</span>`:''}${c.grupo==='semana'?'<span class="tag pp">esta semana</span>':(c.grupo==='viejos'&&!c.nota?'<span class="tag">mes anterior</span>':'')}
+      ${pag?`<span class="tag pagado">${esc(textoPagoItem(i))}</span>`:''}${i.dividido&&!pag?'<span class="tag">pago dividido (saldo)</span>':''}${i.pospuesto?'<span class="tag pp">pospuesto</span>':''}${enOtra?`<span class="tag${(f._aprob||{})[i.rowId]?' pagado':''}">${(f._aprob||{})[i.rowId]?'aprobado en':'ya está en'} ${esc((f._aprob||{})[i.rowId]||enOtra)}</span>`:''}${c.nota?`<span class="tag">${esc(c.nota)}</span>`:''}${c.grupo==='semana'?'<span class="tag pp">esta semana</span>':(c.grupo==='viejos'&&!c.nota?'<span class="tag">mes anterior</span>':'')}
       ${i.detalle?`<div class="ord-det-mov">${esc(i.detalle)}</div>`:''}</div>
     <div class="ord-venc">${venc}</div><div class="ord-imp">${montoFmt(i.importe,i.moneda)}</div>
     <div class="ord-extra"${sel?'':' hidden'}>
@@ -5549,6 +5671,12 @@ function renderOrdenForm(){
     else cands.push({it:m,grupo:'viejos',nota:'ya no figura pendiente'});
   });
   cands.forEach(c=>{ if(!c.nota) f.meta[c.it.rowId]=c.it; });
+  // Lo que ya fue aprobado en otra orden va aparte, al final de todo ("Estado: pre-aprobado"); no se puede volver a incluir.
+  const aprob=f._aprob=itemsAprobadosEnOtras(f.editId);
+  const esPre=c=>!!aprob[c.it.rowId]&&!f.sel[c.it.rowId];
+  const preCands=cands.filter(esPre).concat(pagCands.filter(esPre));
+  cands=cands.filter(c=>!esPre(c));
+  for(let k=pagCands.length-1;k>=0;k--) if(esPre(pagCands[k])) pagCands.splice(k,1);
   // el método elegido en la orden manda sobre el tentativo del movimiento
   const efectivo=c=>({...c.it,metodo:(f.sel[c.it.rowId]&&f.sel[c.it.rowId].metodo!==undefined)?f.sel[c.it.rowId].metodo:c.it.metodo});
   // Siempre agrupado por método de pago y, dentro de cada uno, en orden alfabético
@@ -5560,7 +5688,7 @@ function renderOrdenForm(){
   const cuerpo=`<div class="ord-grupos" style="--met-n:${metN}">`+Object.keys(mapa).sort((a,b)=>a===''?1:b===''?-1:a.localeCompare(b,'es')).map(k=>{
     const arr=tasasAlFinal(mapa[k].slice().sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')),c=>{ const r=rows.find(x=>x.id===c.it.rowId); return !!r&&esTasaAlFinal(r); });
     return `<div class="ord-grupo"><div class="ord-grupo-tit"><span>${esc(etiquetaMetodo(k))}</span><span>${arr.length} movimiento${arr.length===1?'':'s'}</span><span>${totalesTxt(arr.map(c=>c.it))}</span></div>${arr.map(c=>filaCandidato(c,bloq,f)).join('')}</div>`;
-  }).join('')+(grises.length?`<div class="ord-grupo serv-aparte"><div class="ord-grupo-tit"><span>Servicios sin fecha de vencimiento</span><span>${grises.length} movimiento${grises.length===1?'':'s'}</span><span>${totalesTxt(grises.map(c=>c.it))}</span></div>${grises.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+(pagCands.length?`<div class="ord-grupo pagado-aparte"><div class="ord-grupo-tit"><span>Estado: Pagado</span><span>${pagCands.length} movimiento${pagCands.length===1?'':'s'}</span><span>${totalesTxt(pagCands.map(c=>c.it))}</span></div><div class="ord-pag-nota">Movimientos que ya figuran como pagos (marcados en los últimos ${PAGADO_DIAS} días). Se muestran en la orden como "Pagado" y no suman al total a pagar.</div>${pagCands.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+'</div>';
+  }).join('')+(grises.length?`<div class="ord-grupo serv-aparte"><div class="ord-grupo-tit"><span>Servicios sin fecha de vencimiento</span><span>${grises.length} movimiento${grises.length===1?'':'s'}</span><span>${totalesTxt(grises.map(c=>c.it))}</span></div>${grises.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+(pagCands.length?`<div class="ord-grupo pagado-aparte"><div class="ord-grupo-tit"><span>Estado: Pagado</span><span>${pagCands.length} movimiento${pagCands.length===1?'':'s'}</span><span>${totalesTxt(pagCands.map(c=>c.it))}</span></div><div class="ord-pag-nota">Movimientos que ya figuran como pagos (marcados en los últimos ${PAGADO_DIAS} días). Se muestran en la orden como "Pagado" y no suman al total a pagar.</div>${pagCands.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+(preCands.length?`<div class="ord-grupo preaprobado-aparte"><div class="ord-grupo-tit"><span>Estado: pre-aprobado</span><span>${preCands.length} movimiento${preCands.length===1?'':'s'}</span><span>${totalesTxt(preCands.map(c=>c.it))}</span></div><div class="ord-pag-nota">Movimientos que ya fueron aprobados en otra orden de pago: no se pueden incluir en esta.</div>${preCands.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+'</div>';
   const destinatarios=usuarios.filter(u=>u.activo!==false&&(u.email||'').toLowerCase()!==e);
   $('ord-zona').innerHTML=`
     <div class="ord-cab">
@@ -5581,7 +5709,7 @@ function renderOrdenForm(){
       <div class="ord-barra"><span id="ord-resumen-sel"></span>
         <span><button type="button" data-ord-accion="${f.editId?'guardar-edicion':'emitir'}">${f.editId?'Guardar cambios':'Emitir orden de pago'}</button></span></div>
     </div>
-    ${(cands.length||pagCands.length)?cuerpo:'<div class="empty">No hay movimientos pendientes de pago para incluir en una orden.</div>'}
+    ${(cands.length||pagCands.length||preCands.length)?cuerpo:'<div class="empty">No hay movimientos pendientes de pago para incluir en una orden.</div>'}
     <div class="ord-barra"><span></span><span><button type="button" data-ord-accion="${f.editId?'guardar-edicion':'emitir'}">${f.editId?'Guardar cambios':'Emitir orden de pago'}</button></span></div>`;
   resumenSeleccionOrden();
 }
@@ -5953,7 +6081,7 @@ document.addEventListener('keydown',e=>{
   else if(t.id==='ord-modal-texto'){ e.preventDefault(); const b=$('ord-modal').querySelector('[data-ord-modal="enviar"]'); if(b) b.click(); }
   else if(t.classList.contains('ord-resp-texto')){ e.preventDefault(); accionOrden('enviar-resp'); }
 });
-document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(!$('bk-modal').hidden) return cerrarBackup(); if(!$('ord-popup').hidden) return cerrarPopupOrdenes(); if(ordModal) cerrarModalOrden(); else cerrarPanelesOrden(); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(!$('bk-modal').hidden) return cerrarBackup(); if(ordModal) cerrarModalOrden(); else cerrarPanelesOrden(); });
 // Las ventanas de comentarios/conversaciones se cierran al tocar afuera
 document.addEventListener('click',e=>{
   if(ordModal||(!ordSecAbiertas.G&&!ordSecAbiertas.I)) return;
@@ -6296,7 +6424,20 @@ function pintarMetodosPago(){
 function pintarCampoTent(){
   $('f-metodo-tent').classList.toggle('campo-tentativo', !!$('f-metodo-tent').value && $('f-metodo-tent').value!=='__nuevo');
 }
-function actualizarWrapTent(){ $('wrap-metodo-tent').hidden = !(modo==='gasto' && !$('f-pago').checked); }
+function actualizarWrapTent(){ $('wrap-metodo-tent').hidden = !(modo==='gasto' && !$('f-pago').checked); actualizarBotonResumen(); }
+// "Cargar el resumen": solo en el ítem "Tarjeta de Crédito"; ocupa el ancho libre desde "Método tentativo" hasta el margen derecho.
+function actualizarBotonResumen(){
+  const w=$('wrap-cargar-resumen'); if(!w) return;
+  w.hidden=!(modo==='gasto'&&esTarjetaUnicaItem($('f-item').value));
+  if(w.hidden) return;
+  const g=$('form-grid'), t=$('wrap-metodo-tent');
+  if(window.innerWidth<=700||t.hidden){ w.style.setProperty('--rsp','999'); return; }
+  const cols=getComputedStyle(g).gridTemplateColumns.split(' ').length, gr=g.getBoundingClientRect(), tr=t.getBoundingClientRect();
+  const idx=Math.round((tr.left-gr.left)/(tr.width+12)), libres=cols-idx-1;
+  w.style.setProperty('--rsp',String(libres>=2?libres:999));
+}
+$('f-item').addEventListener('input',()=>{ actualizarBotonResumen(); if(!$('desglose-form').hidden||desgForm.length) pintarDesgForm(); });
+window.addEventListener('resize',actualizarBotonResumen);
 $('f-metodo-tent').addEventListener('change',async e=>{
   if(e.target.value!=='__nuevo'){ pintarCampoTent(); return; }
   const nuevo=(prompt('Nombre del método de pago nuevo:')||'').trim();
@@ -6636,15 +6777,17 @@ function sugerirIva27(){
 // que en el formulario principal: "dzIvaAuto[rowId]" pasa a false en cuanto el usuario toca el
 // campo de IVA, y se reinicia a true al agregar el movimiento (los campos vuelven a quedar en blanco).
 let dzIvaAuto={};
-function sugerirIvaDesglose(rowId){
-  const selTipo=$('dz-tipo-'+rowId);
+function sugerirIvaDesglose(rowId,cont){
+  // el mismo movimiento puede estar dibujado en varias tablas: los campos se buscan dentro de la tarjeta donde se está cargando
+  const q=id=>(cont&&cont.querySelector('[id="'+id+'"]'))||$(id);
+  const selTipo=q('dz-tipo-'+rowId);
   if(!selTipo) return;
   const t=selTipo.value;
   const pct = PCT_IVA_FAC[t]!==undefined ? PCT_IVA_FAC[t] : null;
   if(pct===null) return;
   if(dzIvaAuto[rowId]===false) return;
-  const b=valorSimple('dz-bruto-'+rowId);
-  const ivaEl=$('dz-iva-'+rowId);
+  const bEl=q('dz-bruto-'+rowId), b=bEl?digitos(bEl):0;
+  const ivaEl=q('dz-iva-'+rowId);
   if(ivaEl && b>0) ivaEl.value = money(b-(b/(1+pct)));
 }
 
@@ -6750,6 +6893,14 @@ function pintarDesgForm(){
   $('desglose-form').hidden=!on;
   if(!on) return;
   const mini=$('desglose-form-mini');
+  const uni=modo==='gasto'&&esTarjetaUnicaItem($('f-item').value);
+  mini.hidden=uni;
+  if(uni){
+    $('desglose-form-head').innerHTML='Desglose del resumen de tarjeta';
+    $('desglose-form-list').innerHTML=tcUnicaHtml(desgForm,{ctx:'form',cotiz:tcForm.cotiz,rg:tcForm.rg,delAttr:id=>`data-desgf-del="${id}"`,cargarBtn:true});
+    $('desglose-form-nota').textContent='El importe del ítem sale de este desglose: pesos + impuestos + dólares a la cotización indicada. DB.RG 5617 no suma salvo que tildes "Incluir en el total".';
+    return;
+  }
   if(!mini.dataset.listo){
     mini.innerHTML=desgMiniFormHtml('form','<div class="field"><button type="button" class="ghost" id="btn-desg-form-add" data-desgf-add="1">+ Agregar movimiento</button></div>');
     mini.dataset.listo='1'; dzIvaAuto.form=true;
@@ -6782,17 +6933,18 @@ $('desglose-form').addEventListener('keydown',e=>{
 });
 document.addEventListener('click',e=>{
   const d=(e.target&&e.target.dataset)||{};
-  if(d.desgfDel){ desgForm=desgForm.filter(x=>x.id!==d.desgfDel); pintarDesgForm(); return; }
+  if(d.desgfDel){ desgForm=desgForm.filter(x=>x.id!==d.desgfDel); tcRecalcForm(); pintarDesgForm(); return; }
   if(d.desgfAdd===undefined) return;
   const bruto=valorSimple('dz-bruto-form');
   if(!(bruto>0)){ toast('Cargá el importe del movimiento.'); $('dz-bruto-form').focus(); return; }
   const tipoFac=$('dz-tipo-form').value||'No posee';
   const conIva=(esFacA(tipoFac));
   const iva=conIva?valorSimple('dz-iva-form'):0;
-  desgForm.push({id:uid(),bruto,iva,tipoFac,fechaPago:$('dz-fecha-form').value||hoyISO(),detalle:$('dz-detalle-form').value.trim(),tarjeta:$('dz-tarjeta-form').value||''});
+  desgForm.push({id:uid(),bruto,iva,tipoFac,fechaPago:$('dz-fecha-form').value||hoyISO(),detalle:$('dz-detalle-form').value.trim().toUpperCase(),tarjeta:$('dz-tarjeta-form').value||''});
   $('dz-bruto-form').value=''; $('dz-iva-form').value=''; $('dz-detalle-form').value='';
   $('dz-tipo-form').value='No posee'; $('dz-wrap-iva-form').hidden=true; dzIvaAuto.form=true;
-  pintarDesgForm(); $('dz-bruto-form').focus();
+  dzTarjetaUlt.form=$('dz-tarjeta-form').value||'';
+  pintarDesgForm(); $('dz-fecha-form').value=primerDiaMesPrevio(); $('dz-fecha-form').focus();
 });
 // Un gasto fijo mensual recuerda su desglose: la plantilla de Fijos mensuales (fijosExtra) toma el del último mes cargado o modificado,
 // y "Cargar mes" lo repite (con las fechas corridas al mes nuevo) hasta que se lo desactive.
@@ -6800,6 +6952,7 @@ function sincronizarDesgloseFijo(r){
   if(!r||!r.fijo||!r.item) return;
   const f=fijosExtra.find(x=>x.item===r.item); if(!f) return;
   if(r.claseMant) f.claseMant=r.claseMant; else delete f.claseMant;
+  if(esTarjetaUnicaItem(r.item)){ delete f.desglose; delete f.desgMesBase; return; }   // el resumen cambia todos los meses: no se repite
   if(Array.isArray(r.desglose)&&r.desglose.length){ f.desglose=r.desglose.map(d=>({...d})); f.desgMesBase=r.mesPago||r.mesCorr||mesActual(); }
   else { delete f.desglose; delete f.desgMesBase; }
 }
@@ -6842,7 +6995,7 @@ function limpiarForm(){
   if(stickyFechaPago===null) resetStickyCarga();  // primera carga de la página: todavía no hay nada "pegajoso"
   $('f-fechapago').value=stickyFechaPago;$('wrap-fechapago').hidden=false;
   mesCorrManual=false; $('f-mespago').value=mesActual(); $('f-mescorr').value=mesCorrAuto('');
-  desgForm=[]; $('f-desglose').checked=false; pintarDesgForm();
+  desgForm=[]; tcForm.cotiz=0; tcForm.rg=false; $('f-desglose').checked=false; pintarDesgForm();
   $('f-clase-mant').value=''; actualizarClaseMant();
   $('f-moneda').value='ARS';$('f-cotizacion').value='';$('wrap-cotizacion').hidden=true;
   $('lbl-fechapago').textContent = modo==='gasto'?'Fecha de vencimiento':'Fecha de cobro';
@@ -6910,6 +7063,7 @@ async function abrirEdicion(id){
   if(r.pospuesto && !r.pago && r.pospuestoHasta) $('f-posp-hasta').value=r.pospuestoHasta;
   $('f-marcar-fijo').checked = !!r.fijo;
   desgForm = (r.tipo==='gasto'&&Array.isArray(r.desglose)) ? r.desglose.map(d=>({...d})) : [];
+  tcForm.cotiz=+r.tcCotiz||0; tcForm.rg=!!r.tcRG;
   $('f-desglose').checked = desgForm.length>0; pintarDesgForm();
   cuotasForm = (r.dividido&&Array.isArray(r.cuotas)) ? r.cuotas.map(c=>({importe:+c.importe||0,mesPago:c.mesPago||'',fecha:c.fecha||'',pago:!!c.pago,metodoPago:c.metodoPago||''})) : [];
   $('wrap-fechapago').hidden = !!r.dividido;
@@ -7005,6 +7159,10 @@ $('btn-add').addEventListener('click',async()=>{
     fijo: modo==='gasto' ? $('f-marcar-fijo').checked : false,
     desglose: (modo==='gasto' && $('f-desglose').checked) ? desgForm.map(d=>({...d})) : [],
     claseMant: (modo==='gasto' && esRubroMant(rubroSel)) ? $('f-clase-mant').value : ''};
+  if(modo==='gasto'&&esTarjetaUnicaItem(item)){
+    datos.tcCotiz=tcForm.cotiz||0; datos.tcRG=!!tcForm.rg; datos.moneda='ARS'; datos.cotizacion=0;
+    if(datos.desglose.length) datos.bruto=brutoTarjeta(datos.desglose,datos.tcCotiz,datos.tcRG).total;
+  }
   // Pospuesto: solo al editar, y solo mientras siga impago.
   datos.pospuesto = !!(editId && modo==='gasto' && !datos.pago && $('f-pospuesto').checked);
   datos.pospuestoHasta = datos.pospuesto ? ($('f-posp-hasta').value||'') : '';
@@ -9531,9 +9689,19 @@ function filaDesgloseCuotas(r,totalCols){
 // suman a ningún total — cargar el resumen entero (como corresponde) y después desglosarlo acá
 // evita el doble conteo que pasaba al cargar cada consumo como un gasto aparte.
 // Campos para sumar un movimiento al desglose (los mismos en el desglose de un resumen de tarjeta, en Registrados y en el formulario de carga).
+// Fecha con la que arranca cada movimiento nuevo del desglose: siempre el 1.º del mes anterior al actual (no el día de hoy).
+function primerDiaMesPrevio(){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'; }
+const dzTarjetaUlt={};   // última tarjeta elegida por movimiento: se mantiene al agregar el siguiente
+// Orden de carga: tarjeta con la que se pagó > fecha de pago > detalle > importe > tipo de factura > IVA (solo si es A)
 function desgMiniFormHtml(key,botonHtml){
+  const tj=dzTarjetaUlt[key]||'';
   return `
-        <div class="field" style="min-width:130px"><label>Fecha de pago</label><input type="date" id="dz-fecha-${key}" value="${hoyISO()}"></div>
+        <div class="field" style="min-width:170px"><label>Tarjeta con la que se abonó</label>
+          <select id="dz-tarjeta-${key}"><option value="">— Sin aclarar —</option>${tarjetasLista().map(t=>`<option value="${esc(t)}"${t===tj?' selected':''}>${esc(t)}</option>`).join('')}</select>
+        </div>
+        <div class="field" style="min-width:130px"><label>Fecha de pago</label><input type="date" id="dz-fecha-${key}" value="${primerDiaMesPrevio()}"></div>
+        <div class="field" style="flex:1 1 170px"><label>Detalle</label><input type="text" id="dz-detalle-${key}" data-dz-sug="${key}" autocomplete="off" placeholder="Comercio, cuota, etc."></div>
+        <div class="field" style="min-width:100px"><label>Importe</label><input type="text" id="dz-bruto-${key}" inputmode="decimal" placeholder="0"></div>
         <div class="field" style="min-width:120px"><label>Tipo de factura</label>
           <select id="dz-tipo-${key}" data-dz-tipo="${key}">
             <option value="A">A</option><option value="A | 27%">A | 27%</option><option value="A | 10.5%">A | 10.5%</option>
@@ -9542,14 +9710,501 @@ function desgMiniFormHtml(key,botonHtml){
           </select>
         </div>
         <div class="field" style="min-width:110px" id="dz-wrap-iva-${key}" hidden><label>IVA a descontar</label><input type="text" id="dz-iva-${key}" inputmode="decimal" placeholder="0"></div>
-        <div class="field" style="min-width:100px"><label>Importe</label><input type="text" id="dz-bruto-${key}" inputmode="decimal" placeholder="0"></div>
-        <div class="field" style="min-width:170px"><label>Tarjeta con la que se abonó</label>
-          <select id="dz-tarjeta-${key}"><option value="">— Sin aclarar —</option>${tarjetasLista().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
-        </div>
-        <div class="field" style="flex:1 1 170px"><label>Detalle</label><input type="text" id="dz-detalle-${key}" placeholder="Comercio, cuota, etc."></div>
         ${botonHtml}`;
 }
+// Tras agregar un movimiento al desglose, el cursor pasa a la fecha del siguiente (se espera a que la tabla termine de repintarse).
+function enfocarFechaDesglose(key){
+  let n=0;
+  const t=()=>{ const l=[...document.querySelectorAll('[id="dz-fecha-'+key+'"]')].filter(x=>x.offsetParent);
+    if(l.length){ l[0].focus(); try{ l[0].scrollIntoView({block:'nearest'}); }catch(e){} }
+    else if(n++<14) setTimeout(t,60); };
+  setTimeout(t,30);
+}
+// El detalle del desglose va siempre en mayúsculas (se convierte al tipear, sin mover el cursor).
+document.addEventListener('input',e=>{
+  const t=e.target; if(!t||!t.dataset||(t.dataset.dzSug===undefined&&t.dataset.dziDet===undefined)) return;
+  const u=t.value.toUpperCase(); if(u===t.value) return;
+  const a=t.selectionStart, b=t.selectionEnd; t.value=u; try{ t.setSelectionRange(a,b); }catch(err){}
+},true);
+// Enter avanza por los campos en el mismo orden (tarjeta > fecha > detalle > importe > tipo > IVA) y, en el último, agrega el movimiento.
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.defaultPrevented) return;
+  const t=e.target, id=t&&t.id||''; if(!/^dz-(tarjeta|fecha|detalle|bruto|tipo|iva)-/.test(id)) return;
+  const cont=t.closest('.cuotas-form-foot,#desglose-form-mini'); if(!cont) return;
+  e.preventDefault(); e.stopPropagation();
+  const orden=['dz-tarjeta-','dz-fecha-','dz-detalle-','dz-bruto-','dz-tipo-','dz-iva-'];
+  const k=orden.findIndex(p=>id.startsWith(p));
+  for(let j=k+1;j<orden.length;j++){
+    const el=cont.querySelector('[id^="'+orden[j]+'"]');
+    if(el&&el.offsetParent){ el.focus(); if(el.select&&el.tagName==='INPUT'&&el.type!=='date') el.select(); return; }
+  }
+  const add=cont.querySelector('[data-desg-add],[data-desgf-add]'); if(add) add.click();
+},true);
+/* ---------- Desglose: autocompletado con desgloses de períodos anteriores + editor de "Tarjeta de crédito - impuestos" ---------- */
+const normDesg=t=>sinTildes(String(t||'')).replace(/\s+/g,' ').trim();
+const esDesgImpuestos=item=>{ const n=normDesg(item); return /tarjeta/.test(n)&&/impuesto/.test(n); };
+const periodoFilaDesg=r=>r.mesCorr||r.mesPago||'';
+// Otros movimientos del mismo ítem (más recientes primero) que tengan desglose; si hay en la misma moneda, solo esos.
+function filasConDesglose(item,exceptoId,moneda){
+  const n=normDesg(item); if(!n) return [];
+  let l=rows.filter(x=>x.tipo==='gasto'&&x.id!==exceptoId&&normDesg(x.item)===n&&Array.isArray(x.desglose)&&x.desglose.length);
+  const mm=l.filter(x=>(x.moneda||'ARS')===(moneda||'ARS')); if(mm.length) l=mm;
+  return l.sort((a,b)=>periodoFilaDesg(b).localeCompare(periodoFilaDesg(a)));
+}
+function sugerenciasDesglose(item,exceptoId,moneda,texto){
+  const t=normDesg(texto), vistos=new Set(), out=[];
+  filasConDesglose(item,exceptoId,moneda).forEach(r=>{
+    (r.desglose||[]).forEach(d=>{
+      const k=normDesg(d.detalle); if(!k||vistos.has(k)) return;
+      if(t&&!k.includes(t)) return;
+      vistos.add(k); out.push({detalle:d.detalle,bruto:+d.bruto||0,iva:+d.iva||0,tipoFac:d.tipoFac||'No posee',tarjeta:d.tarjeta||'',mes:periodoFilaDesg(r),ini:t&&k.startsWith(t)?0:1});
+    });
+  });
+  out.sort((a,b)=>a.ini-b.ini); return out.slice(0,8);
+}
+function contextoSug(inp){
+  const key=inp.dataset.dzSug;
+  if(key==='form') return {key,item:($('f-item')||{}).value||'',exceptoId:(typeof editId!=='undefined'&&editId)||'',moneda:(($('f-moneda')||{}).value)||'ARS'};
+  const r=rows.find(x=>x.id===key); return {key,item:r?r.item:'',exceptoId:key,moneda:r?r.moneda:'ARS'};
+}
+let sugEl=null, sugInp=null, sugLista=[], sugSel=-1;
+function cerrarSug(){ if(sugEl) sugEl.hidden=true; sugInp=null; sugLista=[]; sugSel=-1; }
+function pintarSug(){
+  if(!sugEl){ sugEl=document.createElement('div'); sugEl.id='dz-sug'; sugEl.setAttribute('role','listbox'); document.body.appendChild(sugEl); }
+  if(!sugInp||!sugLista.length){ sugEl.hidden=true; return; }
+  const t=normDesg(sugInp.value);
+  sugEl.innerHTML='<div class="dz-sug-tit">Desgloses de períodos anteriores — ↓ y Enter para elegir</div>'+sugLista.map((x,i)=>`<div class="dz-sug-it${i===sugSel?' on':''}" role="option" data-dz-sug-i="${i}"><b>${esc(x.detalle)}</b><span>${x.bruto?money(x.bruto):''}${x.mes?' · '+esc(mesNum(x.mes)):''}${x.tarjeta?' · '+esc(x.tarjeta):''}</span></div>`).join('');
+  const r=sugInp.getBoundingClientRect(), w=Math.min(Math.max(r.width,300),window.innerWidth-16);
+  sugEl.style.width=w+'px'; sugEl.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
+  sugEl.hidden=false;
+  const h=sugEl.offsetHeight; sugEl.style.top=(r.bottom+h+8>window.innerHeight&&r.top>h+8?r.top-h-2:r.bottom+2)+'px';
+  const on=sugEl.querySelector('.dz-sug-it.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest'});
+}
+function abrirSug(inp,forzar){
+  const c=contextoSug(inp), t=inp.value;
+  if(!forzar&&!t.trim()){ cerrarSug(); return; }
+  sugInp=inp; sugLista=sugerenciasDesglose(c.item,c.exceptoId,c.moneda,t); sugSel=-1; pintarSug();
+}
+function aplicarSug(i){
+  const x=sugLista[i], inp=sugInp; if(!x||!inp) return;
+  cerrarSug();
+  x.detalle=String(x.detalle||'').toUpperCase(); inp.value=x.detalle;
+  if(inp.dataset.dziDet!==undefined){   // renglón del editor de impuestos
+    const lin=inp.closest('.dzi-linea'), box=inp.closest('.dzi'), st=box&&dziEstado[box.dataset.dzi];
+    const l=st&&st.lines.find(z=>z.id===inp.dataset.dziDet); const im=lin&&lin.querySelector('.dzi-imp');
+    if(l){ l.detalle=x.detalle; if(x.bruto){ l.bruto=x.bruto; if(im) im.value=money(x.bruto); } if(x.tarjeta) l.tarjeta=x.tarjeta; }
+    if(box) dziActualizarTot(box.dataset.dzi);
+    if(im){ im.focus(); im.select(); }
+    return;
+  }
+  const key=inp.dataset.dzSug, cont=inp.closest('.cuotas-form-foot,#desglose-form-mini')||document, g=id=>cont.querySelector('[id="'+id+key+'"]');
+  const tipo=g('dz-tipo-'); if(tipo){ tipo.value=x.tipoFac; tipo.dispatchEvent(new Event('change',{bubbles:true})); }
+  const br=g('dz-bruto-'); if(br&&x.bruto) br.value=money(x.bruto);
+  const iv=g('dz-iva-'); if(iv){ iv.value=x.iva?money(x.iva):''; dzIvaAuto[key]=false; }
+  const wi=g('dz-wrap-iva-'); if(wi) wi.hidden=!esFacA(x.tipoFac);
+  const tj=g('dz-tarjeta-'); if(tj&&x.tarjeta&&[...tj.options].some(o=>o.value===x.tarjeta)) tj.value=x.tarjeta;
+  if(br){ br.focus(); br.select(); }
+}
+document.addEventListener('input',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.dzSug!==undefined) abrirSug(t,false); });
+document.addEventListener('focusout',e=>{ if(sugInp&&e.target===sugInp) setTimeout(()=>{ if(document.activeElement!==sugInp) cerrarSug(); },120); });
+document.addEventListener('keydown',e=>{
+  const t=e.target; if(!t||!t.dataset||t.dataset.dzSug===undefined) return;
+  const abierto=sugEl&&!sugEl.hidden&&sugInp===t&&sugLista.length;
+  if(e.key==='ArrowDown'){
+    e.preventDefault();
+    if(!abierto){ abrirSug(t,true); if(sugLista.length){ sugSel=0; pintarSug(); } return; }
+    sugSel=(sugSel+1)%sugLista.length; pintarSug();
+  } else if(e.key==='ArrowUp'&&abierto){ e.preventDefault(); sugSel=(sugSel<=0?sugLista.length:sugSel)-1; pintarSug(); }
+  else if(e.key==='Enter'&&abierto&&sugSel>=0){ e.preventDefault(); e.stopPropagation(); aplicarSug(sugSel); }
+  else if(e.key==='Escape'&&abierto){ e.preventDefault(); e.stopPropagation(); cerrarSug(); }
+},true);
+document.addEventListener('mousedown',e=>{
+  const it=e.target.closest&&e.target.closest('.dz-sug-it');
+  if(it){ e.preventDefault(); aplicarSug(+it.dataset.dzSugI); return; }
+  if(sugEl&&!sugEl.hidden&&e.target!==sugInp) cerrarSug();
+});
+window.addEventListener('scroll',e=>{ if(sugEl&&!sugEl.hidden&&!(e.target&&e.target.id==='dz-sug')) cerrarSug(); },true);
+window.addEventListener('resize',cerrarSug);
+
+// Editor de "Tarjeta de crédito - impuestos": una sola fecha para todos los ítems; trae los ítems del desglose del período anterior
+// (listos para completar el importe) y deja agregar ítems nuevos, editar o quitar los precargados.
+const dziEstado={};
+function dziIniciar(r){
+  if(dziEstado[r.id]) return dziEstado[r.id];
+  let st;
+  if((r.desglose||[]).length){
+    st={fecha:r.desglose[0].fechaPago||hoyISO(),lines:r.desglose.map(d=>({id:d.id||uid(),detalle:String(d.detalle||'').toUpperCase(),bruto:+d.bruto||0,prev:0,tarjeta:d.tarjeta||'',tipoFac:d.tipoFac||'No posee',iva:+d.iva||0})),mesPrev:'',guardado:true};
+  } else {
+    const prev=filasConDesglose(r.item,r.id,r.moneda)[0];
+    st={fecha:primerDiaMesPrevio(),lines:prev?prev.desglose.map(d=>({id:uid(),detalle:String(d.detalle||'').toUpperCase(),bruto:0,prev:+d.bruto||0,tarjeta:d.tarjeta||'',tipoFac:'No posee',iva:0})):[],mesPrev:prev?periodoFilaDesg(prev):'',guardado:false};
+  }
+  dziEstado[r.id]=st; return st;
+}
+function dziLineaHtml(rowId,l){
+  return `<div class="dzi-linea" data-dzi-l="${esc(l.id)}">
+    <input type="text" class="dzi-det" data-dzi-det="${esc(l.id)}" data-dz-sug="${esc(rowId)}" autocomplete="off" value="${esc(l.detalle)}" placeholder="Ítem (impuesto, percepción…)">
+    <input type="text" class="dzi-imp" inputmode="decimal" data-dzi-imp="${esc(l.id)}" value="${l.bruto?money(l.bruto):''}" placeholder="${l.prev?money(l.prev):'Importe'}" title="${l.prev?'Importe del período anterior: '+money(l.prev):'Importe'}">
+    <button type="button" class="cuota-del" data-dzi-del="${esc(l.id)}" title="Quitar este ítem">✕</button></div>`;
+}
+function dziHtml(r){
+  const st=dziIniciar(r);
+  const nota=st.guardado?'Podés editar los ítems cargados, sumar nuevos o quitarlos; al guardar se reemplaza el desglose.'
+    :(st.lines.length?`Se trajeron los ítems del desglose de ${esc(st.mesPrev?mesNum(st.mesPrev):'un período anterior')}: elegí la fecha y completá el importe de cada uno (en gris, el del período anterior).`:'No hay un desglose anterior de este ítem para traer: cargá los ítems a mano.');
+  return `<div class="dzi" data-dzi="${esc(r.id)}">
+    <div class="dzi-fecha"><label>Fecha de pago (la misma para todos los ítems)</label><input type="date" class="dzi-fecha-in" value="${esc(st.fecha)}"></div>
+    <p class="note" style="margin:6px 0 8px">${nota}</p>
+    <div class="dzi-lineas">${st.lines.map(l=>dziLineaHtml(r.id,l)).join('')}</div>
+    <div class="dzi-pie"><button type="button" class="ghost" data-dzi-add="${esc(r.id)}">+ Agregar ítem</button>
+      ${!st.guardado&&st.lines.some(l=>l.prev)?`<button type="button" class="ghost" data-dzi-copiar="${esc(r.id)}">Usar los importes anteriores</button>`:''}
+      <span class="dzi-tot"></span>
+      <button type="button" class="dzi-guardar" data-dzi-guardar="${esc(r.id)}">Guardar desglose</button></div></div>`;
+}
+function dziActualizarTot(id){
+  const st=dziEstado[id], r=rows.find(x=>x.id===id); if(!st) return;
+  const suma=redondear2(st.lines.reduce((a,l)=>a+(+l.bruto||0),0)), bruto=r?(+r.bruto||0):0, dif=redondear2(bruto-suma);
+  const txt='Cargado '+money(suma)+(bruto>0?' de '+money(bruto)+(Math.abs(dif)<0.005?' — completo':(dif>0?', resta '+money(dif):', se pasa '+money(-dif))):'');
+  // el mismo movimiento puede estar dibujado en más de una tabla (Registrados, Pagos semanales, detalle del período)
+  document.querySelectorAll('.dzi[data-dzi="'+id+'"] .dzi-tot').forEach(el=>{ el.textContent=txt; el.className='dzi-tot'+(bruto>0&&Math.abs(dif)<0.005?' ok':''); });
+}
+function dziRepintar(id,enfocarUltimo){
+  const r=rows.find(x=>x.id===id), cajas=[...document.querySelectorAll('.dzi[data-dzi="'+id+'"]')]; if(!r||!cajas.length) return;
+  cajas.forEach(bx=>{ bx.outerHTML=dziHtml(r); }); dziActualizarTot(id);
+  if(enfocarUltimo){ const l=[...document.querySelectorAll('.dzi[data-dzi="'+id+'"] .dzi-det')].filter(x=>x.offsetParent); const u=l[l.length-1]; if(u) u.focus(); }
+}
+document.addEventListener('input',e=>{
+  const t=e.target, box=t.closest&&t.closest('.dzi'); if(!box||!t.dataset) return;
+  const st=dziEstado[box.dataset.dzi]; if(!st) return;
+  if(t.dataset.dziDet!==undefined){ const l=st.lines.find(x=>x.id===t.dataset.dziDet); if(l) l.detalle=t.value; }
+  else if(t.dataset.dziImp!==undefined){ formatCampo(t); const l=st.lines.find(x=>x.id===t.dataset.dziImp); if(l) l.bruto=digitos(t); dziActualizarTot(box.dataset.dzi); }
+  else if(t.classList.contains('dzi-fecha-in')) st.fecha=t.value;
+});
+document.addEventListener('change',e=>{
+  const t=e.target, box=t.closest&&t.closest('.dzi'); if(!box||!t.classList.contains('dzi-fecha-in')) return;
+  const st=dziEstado[box.dataset.dzi]; if(st) st.fecha=t.value;
+});
+document.addEventListener('focusin',e=>{ if(e.target.dataset&&e.target.dataset.dziImp!==undefined) seleccionarAlFoco(e); });
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.defaultPrevented) return;
+  const t=e.target, lin=t.closest&&t.closest('.dzi-linea'); if(!lin) return;
+  e.preventDefault();
+  if(t.classList.contains('dzi-det')){ const i=lin.querySelector('.dzi-imp'); if(i){ i.focus(); i.select(); } return; }
+  const sig=lin.nextElementSibling;
+  if(sig){ const i=sig.querySelector('.dzi-imp'); if(i){ i.focus(); i.select(); } } else { const g=lin.closest('.dzi').querySelector('[data-dzi-guardar]'); if(g) g.focus(); }
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-dzi-add],[data-dzi-del],[data-dzi-copiar],[data-dzi-guardar]'); if(!b) return;
+  const box=b.closest('.dzi'); const id=box?box.dataset.dzi:(b.dataset.dziAdd||b.dataset.dziCopiar||b.dataset.dziGuardar||''); const st=dziEstado[id]; if(!st) return;
+  const r=rows.find(x=>x.id===id); if(!r) return;
+  if(b.dataset.dziAdd!==undefined){ st.lines.push({id:uid(),detalle:'',bruto:0,prev:0,tarjeta:'',tipoFac:'No posee',iva:0}); dziRepintar(id,true); return; }
+  if(b.dataset.dziDel!==undefined){ st.lines=st.lines.filter(x=>x.id!==b.dataset.dziDel); dziRepintar(id,false); return; }
+  if(b.dataset.dziCopiar!==undefined){ st.lines.forEach(l=>{ if(!l.bruto&&l.prev) l.bruto=l.prev; }); dziRepintar(id,false); return; }
+  // guardar
+  if(!st.fecha){ toast('Elegí la fecha de pago.'); return; }
+  const validas=st.lines.filter(l=>(l.detalle||'').trim()&&(+l.bruto||0)>0), sinImp=st.lines.filter(l=>(l.detalle||'').trim()&&!((+l.bruto||0)>0)), sinNom=st.lines.filter(l=>!(l.detalle||'').trim()&&(+l.bruto||0)>0);
+  if(sinNom.length){ toast('Hay un importe sin nombre de ítem: completá el nombre o quitalo.'); return; }
+  if(!validas.length&&!(r.desglose||[]).length){ toast('Completá el importe de al menos un ítem.'); return; }
+  if(sinImp.length&&!confirm(sinImp.length+' ítem'+(sinImp.length===1?'':'s')+' sin importe quedará'+(sinImp.length===1?'':'n')+' afuera del desglose:\n\n'+sinImp.map(l=>'• '+l.detalle).join('\n')+'\n\n¿Guardar igual?')) return;
+  if(!(await asegurarUsuario())) return;
+  guardarParaDeshacer('desglose de "'+(r.item||'')+'"');
+  r.desglose=validas.map(l=>({id:l.id,bruto:redondear2(+l.bruto),iva:l.iva||0,tipoFac:l.tipoFac||'No posee',fechaPago:st.fecha,detalle:l.detalle.trim().toUpperCase(),tarjeta:l.tarjeta||''}));
+  if(!r.desglose.length) delete r.desglose;
+  registrarHistorial('Cargó el desglose de tarjeta (impuestos)',r,validas.length+' ítem'+(validas.length===1?'':'s'));
+  delete dziEstado[id];
+  sincronizarDesgloseFijo(r);
+  save();
+  refrescarTrasAccion(e);
+  toast('Desglose guardado ('+validas.length+' ítem'+(validas.length===1?'':'s')+').');
+});
+
+
+/* ---------- "Tarjeta de Crédito": ítem único con el total en pesos + dólares y el desglose por sección (pesos / dólares / impuestos) ---------- */
+const esTarjetaUnicaItem=item=>normDesg(item)==='tarjeta de credito';
+const esTarjetaUnica=r=>!!r&&r.tipo==='gasto'&&esTarjetaUnicaItem(r.item);
+const esTarjetaVieja=item=>{ const n=normDesg(item); return /tarjeta/.test(n)&&/(impuesto|peso|usd|dolar)/.test(n)&&n!=='tarjeta de credito'; };
+const seccionDesg=d=>d.seccion||(d.moneda==='USD'?'usd':'ars');
+// Importe del ítem: pesos + impuestos (DB.RG 5617 solo si se tildó "incluir") + dólares a la cotización.
+function brutoTarjeta(desg,cotiz,rg){
+  let ars=0,usd=0,imp=0,rgMonto=0;
+  (desg||[]).forEach(d=>{ const sec=seccionDesg(d), v=+d.bruto||0;
+    if(sec==='usd') usd+=v; else if(sec==='imp'){ if(d.rg){ rgMonto+=v; if(rg) imp+=v; } else imp+=v; } else ars+=v; });
+  ars=redondear2(ars); imp=redondear2(imp); usd=redondear2(usd);
+  return {ars,imp,usd,rgMonto:redondear2(rgMonto),usdEnArs:redondear2(usd*(+cotiz||0)),total:redondear2(ars+imp+usd*(+cotiz||0))};
+}
+function recalcTarjeta(r){ const b=brutoTarjeta(r.desglose,r.tcCotiz,r.tcRG); r.bruto=b.total; r.moneda='ARS'; r.cotizacion=0; return b; }
+const tcForm={cotiz:0,rg:false};   // cotización y "incluir RG 5617" del ítem que se está cargando/editando en el formulario
+
+function tcUnicaHtml(entries,o){
+  const b=brutoTarjeta(entries,o.cotiz,o.rg), ctx=o.ctx, ed=o.editable!==false;
+  const fmtF=f=>{ if(!f) return '—'; const [y,m,d]=f.split('-'); return d+'/'+m+'/'+y.slice(2); };
+  const fila=d=>`<div class="desg-row tcu-fila${d.rg?' tcu-rg'+(o.rg?' on':''):''}">
+      <span class="desg-fecha">${fmtF(d.fechaPago)}</span>
+      <span class="desg-n" style="text-transform:none;font-weight:400;color:var(--ink)">${esc(d.detalle||'')}${d.cuota?` <span class="tag">cuota ${esc(d.cuota)}</span>`:''}</span>
+      ${d.rg&&ed?`<label class="tcu-rg-chk" title="DB.RG 5617 es un impuesto que se cobra al pagar dólares con pesos. Si se pagan con dólares no corresponde abonarlo; tildá la casilla solo si hay que pagarlo en pesos."><input type="checkbox" data-tc-rg="${esc(ctx)}"${o.rg?' checked':''}> Incluir en el total</label>`:''}
+      <span class="desg-imp">${montoFmt(+d.bruto||0,seccionDesg(d)==='usd'?'USD':'ARS')}</span>
+      ${ed?`<button type="button" class="cuota-del" ${o.delAttr(d.id)} title="Quitar este movimiento del desglose">✕</button>`:''}</div>`;
+  const grupoPorTarjeta=(sec)=>{
+    const l=entries.filter(d=>seccionDesg(d)===sec); if(!l.length) return '<p class="note" style="margin:0 0 8px">Sin movimientos.</p>';
+    const m={}; l.forEach(d=>{ (m[d.tarjeta||'']=m[d.tarjeta||'']||[]).push(d); });
+    return Object.keys(m).sort((x,y)=>x===''?1:y===''?-1:x.localeCompare(y,'es')).map(k=>{ const t=redondear2(m[k].reduce((a,d)=>a+(+d.bruto||0),0));
+      return `<div class="tcu-grupo"><div class="tcu-grupo-tit"><span>${k?esc(k):'Tarjeta sin aclarar'}</span><b>${montoFmt(t,sec==='usd'?'USD':'ARS')}</b></div>${m[k].map(fila).join('')}</div>`; }).join('');
+  };
+  const imp=entries.filter(d=>seccionDesg(d)==='imp');
+  const impHtml=imp.length?imp.map(fila).join(''):'<p class="note" style="margin:0 0 8px">Sin movimientos.</p>';
+  const nUsd=entries.filter(d=>seccionDesg(d)==='usd').length;
+  const resumen=`<div class="tcu-total"><span>Pesos <b>${montoFmt(b.ars,'ARS')}</b></span><span>Impuestos <b>${montoFmt(b.imp,'ARS')}</b></span><span>Dólares <b>${montoFmt(b.usd,'USD')}</b>${b.usd?` × ${o.cotiz?montoFmt(+o.cotiz,'ARS'):'<i>sin cotización</i>'} = <b>${montoFmt(b.usdEnArs,'ARS')}</b>`:''}</span><span class="tcu-total-fin">Total del ítem <b>${montoFmt(b.total,'ARS')}</b></span></div>`;
+  const tj=tarjetasLista().map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  const manual=ed?`<details class="tcu-manual"><summary>+ Agregar un movimiento a mano</summary><div class="tcu-manual-grid">
+      <select data-tcm="sec"><option value="ars">En pesos</option><option value="usd">En dólares</option><option value="imp">Impuesto</option></select>
+      <select data-tcm="tarjeta"><option value="">— Tarjeta sin aclarar —</option>${tj}</select>
+      <input type="date" data-tcm="fecha" value="${primerDiaMesPrevio()}">
+      <input type="text" data-tcm="detalle" placeholder="Detalle" autocomplete="off">
+      <input type="text" data-tcm="bruto" inputmode="decimal" placeholder="Importe">
+      <button type="button" class="ghost" data-tc-add="${esc(ctx)}">Agregar</button></div></details>`:'';
+  return `<div class="tcu" data-tcu="${esc(ctx)}">
+    ${resumen}
+    <div class="tcu-barra">${ed?`<label class="tcu-cotiz">Cotización del dólar (1 U$S = $) <input type="text" inputmode="decimal" data-tc-cotiz="${esc(ctx)}" value="${o.cotiz?money(+o.cotiz):''}" placeholder="0"></label>`:''}
+      ${ed&&o.cargarBtn?`<button type="button" class="ghost" data-tc-cargar="${esc(ctx)}">Cargar el resumen…</button>`:''}</div>
+    <div class="tcu-sec"><div class="tcu-sec-tit">En pesos</div>${grupoPorTarjeta('ars')}</div>
+    <div class="tcu-sec"><div class="tcu-sec-tit">En dólares</div>${grupoPorTarjeta('usd')}</div>
+    <div class="tcu-sec"><div class="tcu-sec-tit">Impuestos <small>(una sola fecha para todos)</small></div>${impHtml}</div>
+    ${manual}</div>`;
+}
+function filaDesgloseTarjetaUnica(r,totalCols){
+  return `<tr class="cuotas-fila"><td></td><td colspan="${totalCols-1}"><div class="cuotas-box">
+    <div class="cuotas-head">Resumen de <b>${esc(r.item)}</b> <span class="desg-edit">(el importe del ítem sale de este desglose: pesos + impuestos + dólares a la cotización)</span></div>
+    ${tcUnicaHtml(r.desglose||[],{ctx:r.id,cotiz:r.tcCotiz,rg:!!r.tcRG,delAttr:id=>`data-desg-del="${r.id}|${id}"`,cargarBtn:true})}</div></td></tr>`;
+}
+// Aplica un cambio (RG 5617, cotización, movimiento a mano) sobre el formulario o sobre la fila del ítem.
+function tcRecalcForm(){
+  if(!esTarjetaUnicaItem($('f-item').value)||!desgForm.length) return;
+  $('f-bruto').value=money(brutoTarjeta(desgForm,tcForm.cotiz,tcForm.rg).total); previewNeto();
+}
+async function tcCambiar(ctx,fn,desc,e){
+  if(ctx==='form'){ fn(null); tcRecalcForm(); pintarDesgForm(); return; }
+  const r=rows.find(x=>x.id===ctx); if(!r) return;
+  if(!(await asegurarUsuario())) return;
+  guardarParaDeshacer(desc+' de "'+(r.item||'')+'"');
+  fn(r); recalcTarjeta(r); registrarHistorial('Modificó el resumen de tarjeta',r,desc);
+  save(); if(e) refrescarTrasAccion(e); else render();
+}
+document.addEventListener('change',e=>{
+  const t=e.target; if(!t||!t.dataset) return;
+  if(t.dataset.tcRg!==undefined){ const v=t.checked, ctx=t.dataset.tcRg; tcCambiar(ctx,r=>{ if(r) r.tcRG=v; else tcForm.rg=v; },v?'incluir DB.RG 5617 en el total':'sacar DB.RG 5617 del total',e); }
+  else if(t.dataset.tcCotiz!==undefined){ const v=digitos(t), ctx=t.dataset.tcCotiz; tcCambiar(ctx,r=>{ if(r) r.tcCotiz=v; else tcForm.cotiz=v; },'cotización del dólar',e); }
+});
+document.addEventListener('input',e=>{ const t=e.target; if(t&&t.dataset&&(t.dataset.tcCotiz!==undefined||t.dataset.tcm==='bruto')) formatCampo(t); });
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-tc-add],[data-tc-cargar]'); if(!b) return;
+  if(b.dataset.tcCargar!==undefined){ abrirCargaResumen(b.dataset.tcCargar); return; }
+  const ctx=b.dataset.tcAdd, box=b.closest('.tcu'), g=k=>box.querySelector('[data-tcm="'+k+'"]');
+  const bruto=digitos(g('bruto')), detalle=(g('detalle').value||'').trim().toUpperCase();
+  if(!detalle||!(bruto>0)){ toast('Completá el detalle y el importe.'); return; }
+  const sec=g('sec').value, ent={id:uid(),bruto,iva:0,tipoFac:'No posee',fechaPago:g('fecha').value||primerDiaMesPrevio(),detalle,tarjeta:sec==='imp'?'':g('tarjeta').value,seccion:sec,moneda:sec==='usd'?'USD':'ARS'};
+  if(ctx==='form'){ desgForm.push(ent); $('f-desglose').checked=true; tcRecalcForm(); pintarDesgForm(); return; }
+  tcCambiar(ctx,r=>{ if(!Array.isArray(r.desglose)) r.desglose=[]; r.desglose.push(ent); },'agregar movimiento',e);
+});
+
+// ---- Lectura del resumen (PDF de Galicia VISA) ----
+const TC_PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', TC_PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function cargarPdfJs(){
+  return new Promise((ok,err)=>{
+    if(window.pdfjsLib) return ok(window.pdfjsLib);
+    const sc=document.createElement('script'); sc.src=TC_PDFJS;
+    sc.onload=()=>{ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc=TC_PDFJS_WORKER; ok(window.pdfjsLib); }catch(x){ err(x); } };
+    sc.onerror=()=>err(new Error('No se pudo cargar el lector de PDF: revisá la conexión a internet.'));
+    document.head.appendChild(sc);
+  });
+}
+async function textosDePdf(file){
+  const lib=await cargarPdfJs(), doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise, out=[];
+  for(let p=1;p<=doc.numPages;p++){ const pg=await doc.getPage(p), tc=await pg.getTextContent(); tc.items.forEach(i=>{ if(String(i.str).trim()) out.push({p,x:i.transform[4],y:i.transform[5],w:i.width,s:i.str}); }); }
+  return out;
+}
+// Lee un resumen de tarjeta Galicia VISA a partir de los textos del PDF (pdf.js): [{p,x,y,w,s}]
+function parsearResumenTarjeta(items){
+  const MESES={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,set:9,oct:10,nov:11,dic:12};
+  const num=s=>{ const t=String(s).trim(); if(!/^-?(\d{1,3}(\.\d{3})+|\d+),\d{2}$/.test(t)) return null; return parseFloat(t.replace(/\./g,'').replace(',','.')); };
+  const iso=s=>{ const m=/^(\d{2})-(\d{2})-(\d{2})$/.exec(s); return m?('20'+m[3]+'-'+m[2]+'-'+m[1]):''; };
+  // 1) líneas: mismo renglón (misma página y altura)
+  const ord=items.filter(i=>String(i.s).trim()).slice().sort((a,b)=>a.p-b.p||b.y-a.y||a.x-b.x);
+  const lineas=[]; 
+  ord.forEach(it=>{ const l=lineas[lineas.length-1]; if(l&&l.p===it.p&&Math.abs(l.y-it.y)<=2.5) l.it.push(it); else lineas.push({p:it.p,y:it.y,it:[it]}); });
+  lineas.forEach(l=>{ l.it.sort((a,b)=>a.x-b.x); l.txt=l.it.map(i=>i.s.trim()).join(' ').replace(/\s+/g,' '); });
+  const res={nro:'',cierre:'',vencimiento:'',totalArs:null,totalUsd:null,tarjetas:[],impuestos:[],avisos:[]};
+  // 2) cabecera
+  const l1=lineas.find(l=>/Resumen N/.test(l.txt)); if(l1){ const m=/Resumen N\S*\s*(\S+)/.exec(l1.txt); if(m) res.nro=m[1]; }
+  const fechasCiclo=ord.filter(i=>i.p===1&&/^\d{2}-[A-Za-zñÑ]{3}-\d{2}$/.test(i.s.trim())).sort((a,b)=>a.x-b.x);
+  const fCiclo=s=>{ const m=/^(\d{2})-([A-Za-zñÑ]{3})-(\d{2})$/.exec(s.trim()); if(!m) return ''; const mm=MESES[m[2].toLowerCase()]; return mm?('20'+m[3]+'-'+String(mm).padStart(2,'0')+'-'+m[1]):''; };
+  if(fechasCiclo.length>=4){ res.cierre=fCiclo(fechasCiclo[2].s); res.vencimiento=fCiclo(fechasCiclo[3].s); }
+  // 3) detalle del consumo
+  let enDetalle=false, colP=494.3, colU=580.4, pend=[];
+  const esMonto=(it,col)=>num(it.s)!==null&&Math.abs((it.x+it.w)-col)<=7;
+  for(const l of lineas){
+    if(/^DETALLE DEL CONSUMO/.test(l.txt)){ enDetalle=true; continue; }
+    if(!enDetalle) continue;
+    if(l.it.some(i=>i.s.trim()==='FECHA')&&l.it.some(i=>i.s.trim()==='PESOS')){
+      const pi=l.it.find(i=>i.s.trim()==='PESOS'), ui=l.it.find(i=>/^D[ÓO]LARES$/.test(i.s.trim()));
+      if(pi) colP=pi.x+pi.w; if(ui) colU=ui.x+ui.w; continue;
+    }
+    const montos=l.it.filter(i=>esMonto(i,colP)||esMonto(i,colU)), ars=montos.find(i=>esMonto(i,colP)), usd=montos.find(i=>esMonto(i,colU));
+    const noMonto=l.it.filter(i=>!montos.includes(i));
+    const mT=/^TARJETA\s+(\d{4})\s+Total Consumos de\s+(.+)$/i.exec(noMonto.map(i=>i.s.trim()).join(' ').replace(/\s+/g,' '));
+    if(mT){
+      res.tarjetas.push({num:mT[1],titular:mT[2].trim(),totalArs:ars?num(ars.s):0,totalUsd:usd?num(usd.s):0,consumos:pend}); pend=[]; continue;
+    }
+    if(/^TOTAL A PAGAR/i.test(noMonto.map(i=>i.s.trim()).join(' '))){ res.totalArs=ars?num(ars.s):null; res.totalUsd=usd?num(usd.s):null; res.impuestos=pend; pend=[]; break; }
+    const f=iso((l.it[0]||{}).s&&l.it[0].s.trim()); if(!f) continue;
+    const resto=noMonto.slice(1);
+    const cuotaIt=resto.find(i=>/^\d{2}\/\d{2}$/.test(i.s.trim())&&i.x>300);
+    const compIt=resto.find(i=>/^\d{5,8}$/.test(i.s.trim())&&i.x>=345);
+    const refIts=resto.filter(i=>i!==cuotaIt&&i!==compIt&&i.x<345&&!(i.x<84&&/^\S$/.test(i.s.trim())));
+    let ref=refIts.map(i=>i.s.trim()).join(' ').replace(/\s+/g,' ').trim();
+    ref=ref.replace(/\s*USD\s+-?[\d.,]+\s*$/i,'').trim();
+    pend.push({fecha:f,detalle:ref,cuota:cuotaIt?cuotaIt.s.trim():'',ars:ars?num(ars.s):0,usd:usd?num(usd.s):0,rg:/RG\s*5617/i.test(ref)});
+  }
+  if(pend.length) res.avisos.push('Quedaron '+pend.length+' renglones sin ubicar al final del resumen.');
+  // 4) controles
+  res.tarjetas.forEach(t=>{
+    const sa=Math.round(t.consumos.reduce((a,c)=>a+c.ars,0)*100)/100, su=Math.round(t.consumos.reduce((a,c)=>a+c.usd,0)*100)/100;
+    t.sumaArs=sa; t.sumaUsd=su;
+    if(Math.abs(sa-t.totalArs)>0.05||Math.abs(su-t.totalUsd)>0.05) res.avisos.push('La tarjeta '+t.num+' no cierra: suma $ '+sa+' / U$S '+su+' contra el total $ '+t.totalArs+' / U$S '+t.totalUsd+'.');
+  });
+  const sumC=res.tarjetas.reduce((a,t)=>a+t.sumaArs,0), sumI=res.impuestos.reduce((a,c)=>a+c.ars,0);
+  res.sumaArs=Math.round((sumC+sumI)*100)/100; res.sumaUsd=Math.round(res.tarjetas.reduce((a,t)=>a+t.sumaUsd,0)*100)/100;
+  if(res.totalArs===null) res.avisos.push('No se encontró el "Total a pagar" del resumen.');
+  else{
+    if(Math.abs(res.sumaArs-res.totalArs)>0.05) res.avisos.push('Lo leído en pesos ($ '+res.sumaArs+') no coincide con el total a pagar del resumen ($ '+res.totalArs+').');
+    if(Math.abs(res.sumaUsd-(res.totalUsd||0))>0.05) res.avisos.push('Lo leído en dólares (U$S '+res.sumaUsd+') no coincide con el total a pagar del resumen (U$S '+(res.totalUsd||0)+').');
+  }
+  if(!res.tarjetas.length) res.avisos.push('No se reconoció ninguna tarjeta: ¿es un resumen de Galicia VISA?');
+  return res;
+}
+
+// Tarjeta del sistema (método de pago) que le corresponde a cada plástico del resumen: la recordada, o la que coincide con el nombre del titular.
+function mapaTarjetasGuardado(){ try{ return JSON.parse(localStorage.getItem('cop:tcmap')||'{}')||{}; }catch(e){ return {}; } }
+function tarjetaDeTitular(num,titular){
+  const g=mapaTarjetasGuardado(); if(g[num]!==undefined&&tarjetasLista().includes(g[num])) return g[num];
+  const nombre=sinTildes(titular).split(/\s+/)[0]||'';
+  return tarjetasLista().find(t=>{ const suf=sinTildes(t).split(/\s+/).pop(); return nombre&&suf&&(nombre.startsWith(suf)||suf.startsWith(nombre)); })||'';
+}
+function entradasDeResumen(res,mapa){
+  const out=[], mk=(f,det,v,sec,tj,extra)=>out.push({id:uid(),bruto:v,iva:0,tipoFac:'No posee',fechaPago:f,detalle:String(det||'').toUpperCase(),tarjeta:tj||'',seccion:sec,moneda:sec==='usd'?'USD':'ARS',...(extra||{})});
+  res.tarjetas.forEach(t=>t.consumos.forEach(c=>{
+    const det=c.detalle+(c.cuota?' (CUOTA '+c.cuota+')':''), tj=mapa[t.num]||'', ex=c.cuota?{cuota:c.cuota}:{};
+    if(c.ars) mk(c.fecha,det,c.ars,'ars',tj,ex); if(c.usd) mk(c.fecha,det,c.usd,'usd',tj,ex);
+  }));
+  res.impuestos.forEach(c=>mk(c.fecha||res.cierre,c.detalle,c.ars,'imp','',c.rg?{rg:true}:{}));
+  return out;
+}
+let tcrCtx=null;
+function ultimaCotizacionUsd(){ const l=rows.filter(x=>x.moneda==='USD'&&x.cotizacion>0).sort((a,b)=>(b.mesPago||'').localeCompare(a.mesPago||'')); return l.length?l[0].cotizacion:0; }
+function cerrarCargaResumen(){ const m=document.getElementById('tcr-modal'); if(m) m.remove(); tcrCtx=null; }
+function abrirCargaResumen(ctx){
+  cerrarCargaResumen();
+  const r=ctx==='form'?null:rows.find(x=>x.id===ctx);
+  const cot=ctx==='form'?tcForm.cotiz:(r&&r.tcCotiz);
+  tcrCtx={ctx,res:null,cotiz:cot||ultimaCotizacionUsd()||0};
+  const m=document.createElement('div'); m.id='tcr-modal'; m.className='ord-modal ord-popup';
+  m.innerHTML=`<div class="ord-modal-box tcr-box" role="dialog" aria-modal="true" aria-label="Cargar el resumen de tarjeta"><div class="om-cab"><h3>Cargar el resumen de tarjeta</h3><button type="button" class="om-x" data-tcr-cerrar="1" aria-label="Cerrar">✕</button></div>
+    <div class="om-cuerpo"><p class="note" style="margin:0 0 8px">Elegí el PDF del resumen (Galicia VISA). Se leen los consumos en pesos, los consumos en dólares y los impuestos, y se arma el desglose por tarjeta.</p>
+    <input type="file" id="tcr-file" accept="application/pdf,.pdf"><div id="tcr-estado" class="tcr-estado"></div><div id="tcr-prev"></div>
+    <div class="ord-popup-acc"><button type="button" class="ghost" data-tcr-cerrar="1">Cancelar</button><button type="button" id="tcr-ok" data-tcr-ok="1" disabled>Cargar en el ítem</button></div></div></div>`;
+  document.body.appendChild(m);
+}
+function tcrPintarPrevia(){
+  const st=tcrCtx; if(!st||!st.res) return; const res=st.res, box=$('tcr-prev');
+  const fmtF=f=>{ if(!f) return '—'; const [y,mm,d]=f.split('-'); return d+'/'+mm+'/'+y.slice(2); };
+  const rg=res.impuestos.find(c=>c.rg), sinRg=res.impuestos.filter(c=>!c.rg);
+  const sumaImp=redondear2(sinRg.reduce((a,c)=>a+c.ars,0)), sumaConsArs=redondear2(res.tarjetas.reduce((a,t)=>a+t.sumaArs,0));
+  box.innerHTML=`<div class="tcr-meta">Resumen <b>${esc(res.nro||'—')}</b> · cierre ${fmtF(res.cierre)} · vencimiento ${fmtF(res.vencimiento)}</div>
+    ${res.avisos.length?`<div class="tcr-aviso">${res.avisos.map(a=>'⚠ '+esc(a)).join('<br>')}</div>`:'<div class="tcr-ok">✓ Los totales leídos coinciden con el "Total a pagar" del resumen.</div>'}
+    <div class="tcr-tarjetas">${res.tarjetas.map(t=>`<div class="tcr-tj"><div><b>Tarjeta ${esc(t.num)}</b> · ${esc(t.titular)}<br><small>${t.consumos.length} consumos · ${montoFmt(t.totalArs,'ARS')}${t.totalUsd?' · '+montoFmt(t.totalUsd,'USD'):''}</small></div>
+      <label>Se pagó con <select data-tcr-map="${esc(t.num)}"><option value="">— Sin aclarar —</option>${tarjetasLista().map(x=>`<option value="${esc(x)}"${x===st.mapa[t.num]?' selected':''}>${esc(x)}</option>`).join('')}</select></label></div>`).join('')}</div>
+    <div class="tcr-imp">Impuestos: ${sinRg.length} renglones · ${montoFmt(sumaImp,'ARS')}${rg?`<br><b>DB.RG 5617 30%: ${montoFmt(rg.ars,'ARS')}</b> — se muestra pero <b>no suma al total</b> (se paga con dólares). Después podés tildar "Incluir en el total" si hubiera que pagarlo en pesos.`:''}</div>
+    <label class="tcr-cot">Cotización del dólar (1 U$S = $) <input type="text" id="tcr-cotiz" inputmode="decimal" value="${st.cotiz?money(+st.cotiz):''}" placeholder="0"></label>
+    <div id="tcr-total" class="tcr-total"></div>`;
+  tcrTotal();
+}
+function tcrTotal(){
+  const st=tcrCtx; if(!st||!st.res) return;
+  const ent=entradasDeResumen(st.res,st.mapa), b=brutoTarjeta(ent,st.cotiz,false), falta=b.usd>0&&!(st.cotiz>0);
+  $('tcr-total').innerHTML=`Total del ítem: <b>${montoFmt(b.total,'ARS')}</b> <small>(pesos ${montoFmt(b.ars,'ARS')} + impuestos ${montoFmt(b.imp,'ARS')}${b.usd?` + ${montoFmt(b.usd,'USD')} × cotización`:''})</small>${falta?'<br><span class="tcr-rojo">Cargá la cotización del dólar para incluir los dólares.</span>':''}`;
+  $('tcr-ok').disabled=falta;
+}
+document.addEventListener('change',async e=>{
+  const t=e.target; if(!t) return;
+  if(t.id==='tcr-file'&&t.files&&t.files[0]){
+    const est=$('tcr-estado'); est.textContent='Leyendo el resumen…'; est.className='tcr-estado'; $('tcr-prev').innerHTML=''; $('tcr-ok').disabled=true;
+    try{
+      const res=parsearResumenTarjeta(await textosDePdf(t.files[0]));
+      if(!tcrCtx) return;
+      if(!res.tarjetas.length){ est.textContent='No se pudo reconocer el resumen: '+res.avisos.join(' '); est.className='tcr-estado tcr-rojo'; return; }
+      tcrCtx.res=res; tcrCtx.mapa={}; res.tarjetas.forEach(x=>{ tcrCtx.mapa[x.num]=tarjetaDeTitular(x.num,x.titular); });
+      est.textContent=''; tcrPintarPrevia();
+    }catch(err){ est.textContent='No se pudo leer el PDF: '+(err&&err.message||err); est.className='tcr-estado tcr-rojo'; }
+    return;
+  }
+  if(t.dataset&&t.dataset.tcrMap!==undefined&&tcrCtx){ tcrCtx.mapa[t.dataset.tcrMap]=t.value; tcrTotal(); }
+});
+document.addEventListener('input',e=>{ const t=e.target; if(t&&t.id==='tcr-cotiz'&&tcrCtx){ formatCampo(t); tcrCtx.cotiz=digitos(t); tcrTotal(); } });
+document.addEventListener('click',async e=>{
+  const m=document.getElementById('tcr-modal'); if(!m||!tcrCtx) return;
+  const t=e.target;
+  if(t===m||t.closest('[data-tcr-cerrar]')){ cerrarCargaResumen(); return; }
+  if(!t.closest('[data-tcr-ok]')||!tcrCtx.res) return;
+  const st=tcrCtx, ent=entradasDeResumen(st.res,st.mapa);
+  const g=mapaTarjetasGuardado(); Object.keys(st.mapa).forEach(k=>{ g[k]=st.mapa[k]; }); try{ localStorage.setItem('cop:tcmap',JSON.stringify(g)); }catch(err){}
+  const ctx=st.ctx, cot=st.cotiz, res=st.res;
+  cerrarCargaResumen();
+  if(ctx==='form'){
+    desgForm=ent; $('f-desglose').checked=true; tcForm.cotiz=cot; tcForm.rg=false;
+    if(!$('f-fechapago').value&&res.vencimiento) $('f-fechapago').value=res.vencimiento;
+    tcRecalcForm(); pintarDesgForm();
+    toast('Resumen cargado: revisá el desglose y guardá el movimiento.');
+    return;
+  }
+  const r=rows.find(x=>x.id===ctx); if(!r) return;
+  if(!(await asegurarUsuario())) return;
+  guardarParaDeshacer('cargar resumen de "'+(r.item||'')+'"');
+  r.desglose=ent; r.tcCotiz=cot; r.tcRG=false; recalcTarjeta(r);
+  if(!r.fechaVenc&&res.vencimiento) r.fechaVenc=res.vencimiento;
+  registrarHistorial('Cargó el resumen de tarjeta',r,ent.length+' movimientos');
+  save(); render(); toast('Resumen cargado: '+ent.length+' movimientos.');
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&tcrCtx){ e.stopPropagation(); cerrarCargaResumen(); } },true);
+
+// Unifica las tarjetas "impuestos / pesos / usd" en "Tarjeta de Crédito": en la lista de fijos y, desde diciembre 2026, en los movimientos impagos.
+const TC_UNICA_DESDE='2026-12';
+function migrarTarjetaUnica(){
+  let cambio=false;
+  const viejosF=fijosExtra.filter(f=>esTarjetaVieja(f.item));
+  if(viejosF.length){
+    const rubro=(viejosF.find(f=>/peso/.test(normDesg(f.item)))||viejosF[0]).rubro;
+    fijosExtra=fijosExtra.filter(f=>!esTarjetaVieja(f.item));
+    if(!fijosExtra.some(f=>esTarjetaUnicaItem(f.item))) fijosExtra.push({id:uid(),item:'Tarjeta de Crédito',rubro});
+    cambio=true;
+  }
+  const porMes={};
+  rows.forEach(r=>{ if(r.tipo==='gasto'&&!r.pago&&esTarjetaVieja(r.item)&&(r.mesPago||r.mesCorr||'')>=TC_UNICA_DESDE) (porMes[r.mesPago||r.mesCorr]=porMes[r.mesPago||r.mesCorr]||[]).push(r); });
+  Object.keys(porMes).forEach(mes=>{
+    const g=porMes[mes], quitar=new Set(g.map(x=>x.id));
+    const base=g.find(x=>/peso/.test(normDesg(x.item)))||g[0];
+    const nuevo={...base,id:'tcu-'+mes,item:'Tarjeta de Crédito',moneda:'ARS',cotizacion:0};
+    delete nuevo.desglose; delete nuevo.metodoTentativo;
+    const ent=[]; let cot=0;
+    g.forEach(x=>{ const n=normDesg(x.item), sec=/impuesto/.test(n)?'imp':(/(usd|dolar)/.test(n)?'usd':'ars'); if(sec==='usd'&&x.cotizacion>0) cot=x.cotizacion;
+      if(Array.isArray(x.desglose)&&x.desglose.length) x.desglose.forEach(d=>ent.push({...d,id:uid(),seccion:sec,moneda:sec==='usd'?'USD':'ARS'}));
+      else if(+x.bruto>0) ent.push({id:uid(),bruto:+x.bruto,iva:0,tipoFac:'No posee',fechaPago:x.fechaVenc||'',detalle:String(x.item||'').toUpperCase(),tarjeta:'',seccion:sec,moneda:sec==='usd'?'USD':'ARS'}); });
+    nuevo.tcCotiz=cot; nuevo.tcRG=false;
+    if(ent.length){ nuevo.desglose=ent; recalcTarjeta(nuevo); } else nuevo.bruto=redondear2(g.reduce((a,x)=>a+brutoARS(x),0));
+    const sinDup=rows.filter(x=>!quitar.has(x.id)&&x.id!=='tcu-'+mes);
+    rows=sinDup.concat([nuevo]); cambio=true;
+  });
+  return cambio;
+}
+
 function filaDesgloseTarjeta(r,totalCols){
+  if(esTarjetaUnica(r)) return filaDesgloseTarjetaUnica(r,totalCols);
   const items=r.desglose||[];
   const suma=items.reduce((a,d)=>a+(+d.bruto||0),0);
   const resta=(+r.bruto||0)-suma;
@@ -9566,10 +10221,10 @@ function filaDesgloseTarjeta(r,totalCols){
     <div class="cuotas-box">
       <div class="cuotas-head">Desglose ${/tarjeta/i.test(r.item||'')?'del resumen ':''}de <b>${esc(r.item)}</b> — cargado ${money(suma)} de ${money(r.bruto)}${resta>0?`, resta ${money(resta)}`:(items.length?' — desglose completo':'')}
         <span class="desg-edit">(es solo para clasificar; el importe que entra al resultado sigue siendo el de esta fila, no se duplica)</span></div>
-      ${filas || '<p class="note" style="margin:0 0 10px">Todavía no cargaste movimientos de este resumen.</p>'}
+      ${esDesgImpuestos(r.item)?dziHtml(r):`${filas || '<p class="note" style="margin:0 0 10px">Todavía no cargaste movimientos de este resumen.</p>'}
       <div class="cuotas-form-foot" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--rule)">
         ${desgMiniFormHtml(r.id,`<div class="field"><button type="button" class="ghost" data-desg-add="${r.id}">+ Agregar movimiento</button></div>`)}
-      </div>
+      </div>`}
     </div>
   </td></tr>`;
 }
@@ -9680,7 +10335,7 @@ document.addEventListener('click',async e=>{
   }
   // ítems de tarjeta de crédito: abrir/cerrar el desglose del resumen
   if(d.tarjetaToggle){
-    if(expandidasTarjeta.has(d.tarjetaToggle)) expandidasTarjeta.delete(d.tarjetaToggle); else expandidasTarjeta.add(d.tarjetaToggle);
+    if(expandidasTarjeta.has(d.tarjetaToggle)){ expandidasTarjeta.delete(d.tarjetaToggle); delete dziEstado[d.tarjetaToggle]; } else expandidasTarjeta.add(d.tarjetaToggle);
     refrescarTrasAccion(e);
     return;
   }
@@ -9700,22 +10355,25 @@ document.addEventListener('click',async e=>{
   // agregar un movimiento al desglose de un resumen de tarjeta (solo clasifica, no suma aparte)
   if(d.desgAdd){
     const r=rows.find(x=>x.id===d.desgAdd); if(!r) return;
-    const bruto=valorSimple('dz-bruto-'+r.id);
+    // los campos se buscan dentro de la tarjeta donde se tocó el botón (el mismo movimiento puede estar dibujado en varias tablas)
+    const cont=e.target.closest('.cuotas-form-foot')||document, F=p=>cont.querySelector('[id="'+p+r.id+'"]')||$(p+r.id);
+    const bruto=F('dz-bruto-')?digitos(F('dz-bruto-')):0;
     if(!(bruto>0)){ toast('Cargá el importe del movimiento.'); return; }
-    const tipoFac=($('dz-tipo-'+r.id)||{}).value||'No posee';
-    const iva=(esFacA(tipoFac))?valorSimple('dz-iva-'+r.id):0;
-    const fechaPago=($('dz-fecha-'+r.id)||{}).value||hoyISO();
-    const detalle=(($('dz-detalle-'+r.id)||{}).value||'').trim();
-    const tarjeta=(($('dz-tarjeta-'+r.id)||{}).value||'');
+    const tipoFac=(F('dz-tipo-')||{}).value||'No posee';
+    const iva=(esFacA(tipoFac)&&F('dz-iva-'))?digitos(F('dz-iva-')):0;
+    const fechaPago=(F('dz-fecha-')||{}).value||hoyISO();
+    const detalle=((F('dz-detalle-')||{}).value||'').trim().toUpperCase();
+    const tarjeta=((F('dz-tarjeta-')||{}).value||'');
     if(!(await asegurarUsuario())) return;
     guardarParaDeshacer('agregar movimiento al desglose de "'+(r.item||'')+'"');
     if(!Array.isArray(r.desglose)) r.desglose=[];
     r.desglose.push({id:uid(),bruto,iva,tipoFac,fechaPago,detalle,tarjeta});
     registrarHistorial('Agregó un movimiento al desglose de tarjeta',r,detalle||('$ '+money(bruto)));
-    dzIvaAuto[r.id]=true;
+    dzIvaAuto[r.id]=true; dzTarjetaUlt[r.id]=tarjeta;
     sincronizarDesgloseFijo(r);
     save();
     refrescarTrasAccion(e);
+    enfocarFechaDesglose(r.id);
     return;
   }
   // eliminar un movimiento del desglose de un resumen de tarjeta
@@ -9725,6 +10383,7 @@ document.addEventListener('click',async e=>{
     if(!(await asegurarUsuario())) return;
     guardarParaDeshacer('eliminar movimiento del desglose de "'+(r.item||'')+'"');
     r.desglose=r.desglose.filter(x=>x.id!==desgId);
+    if(esTarjetaUnica(r)) recalcTarjeta(r);
     registrarHistorial('Eliminó un movimiento del desglose de tarjeta',r);
     sincronizarDesgloseFijo(r);
     save();
@@ -9794,6 +10453,9 @@ document.addEventListener('click',async e=>{
           save(); render();
           return;
         }
+        // Ventana emergente: pregunta la fecha diferida de pago (vale para Pagos semanales, Registrados y las órdenes de pago).
+        if(!(e.target.dataset&&e.target.dataset.cpDif)){ pedirFechaDiferida(r.id,(difInp&&difInp.value)||r.fechaDiferida||''); return; }
+        delete e.target.dataset.cpDif;
         fechaDiferida=(difInp&&difInp.value)||'';
         if(!fechaDiferida){ toast('Indicá la fecha diferida del cheque.'); return; }
         if(fechaDiferida>hoyISO()){
@@ -9826,6 +10488,43 @@ document.addEventListener('click',async e=>{
   }
   if(d.cpCancel){ render(); return; }
 });
+
+// ---- Ventana "¿Cuál es la fecha diferida de pago?" (al confirmar un pago con E-cheq) ----
+function cerrarFechaDiferida(){ const m=document.getElementById('dif-modal'); if(m) m.remove(); }
+function pedirFechaDiferida(rowId,valor){
+  const r=rows.find(x=>x.id===rowId); if(!r) return;
+  cerrarFechaDiferida();
+  const m=document.createElement('div'); m.id='dif-modal'; m.className='ord-modal ord-popup'; m.dataset.rowId=rowId;
+  m.innerHTML=`<div class="ord-modal-box dif-box" role="dialog" aria-modal="true" aria-label="Fecha diferida de pago"><div class="om-cab"><h3>Fecha diferida de pago</h3><button type="button" class="om-x" data-dif-cancelar="1" aria-label="Cerrar">✕</button></div>
+    <div class="om-cuerpo"><p class="dif-preg">¿Cuál es la fecha diferida de pago de <b>${esc(nombreDe(r))}</b>?</p>
+    <input type="date" id="dif-fecha" value="${esc(valor||hoyISO())}">
+    <p class="note">Es la fecha en que se puede depositar el e-cheq. Si es posterior a hoy, queda emitido y se marca como pagado solo al llegar esa fecha.</p>
+    <div class="ord-popup-acc"><button type="button" class="ghost" data-dif-cancelar="1">Cancelar</button><button type="button" data-dif-ok="1">Aceptar</button></div></div></div>`;
+  document.body.appendChild(m);
+  const i=m.querySelector('#dif-fecha'); i.focus();
+}
+function aceptarFechaDiferida(){
+  const m=document.getElementById('dif-modal'); if(!m) return;
+  const f=m.querySelector('#dif-fecha').value, id=m.dataset.rowId;
+  if(!f){ toast('Indicá la fecha diferida.'); return; }
+  const btn=document.querySelector('[data-cp-ok="'+id+'"]');
+  if(!btn){ cerrarFechaDiferida(); toast('Volvé a confirmar el pago.'); return; }
+  const td=btn.closest('td.cp'), inp=td&&td.querySelector('.cp-diferida-input');
+  if(inp) inp.value=f;
+  cerrarFechaDiferida();
+  btn.dataset.cpDif='1'; btn.click();
+}
+document.addEventListener('click',e=>{
+  const m=document.getElementById('dif-modal'); if(!m) return;
+  const t=e.target;
+  if(t===m||t.closest('[data-dif-cancelar]')){ cerrarFechaDiferida(); return; }
+  if(t.closest('[data-dif-ok]')) aceptarFechaDiferida();
+});
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('dif-modal')) return;
+  if(e.key==='Escape'){ e.stopPropagation(); cerrarFechaDiferida(); }
+  else if(e.key==='Enter'&&e.target&&e.target.id==='dif-fecha'){ e.preventDefault(); aceptarFechaDiferida(); }
+},true);
 
 // ---- Marcar abonado desde una orden de pago (solo giuliano.zolvini@hotelcopahue.com) ----
 let abonarCtx=null;
@@ -9872,10 +10571,11 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&abonarCtx) cerrarA
 document.addEventListener('change',async e=>{
   const dzTipoId=e.target.dataset&&e.target.dataset.dzTipo;
   if(dzTipoId){
-    const wrap=$('dz-wrap-iva-'+dzTipoId);
+    const cont=e.target.closest('.cuotas-form-foot,#desglose-form-mini')||document;
+    const wrap=cont.querySelector('[id="dz-wrap-iva-'+dzTipoId+'"]')||$('dz-wrap-iva-'+dzTipoId);
     const esA=esFacA(e.target.value);
     if(wrap) wrap.hidden = !esA;
-    if(esA) sugerirIvaDesglose(dzTipoId);
+    if(esA) sugerirIvaDesglose(dzTipoId,cont);
     return;
   }
   if(e.target.classList&&e.target.classList.contains('cp-metodo-input')){
@@ -9941,7 +10641,7 @@ document.addEventListener('input',e=>{
   const id=e.target.id||'';
   if(id.startsWith('dz-bruto-')){
     formatCampo(e.target);
-    sugerirIvaDesglose(id.slice('dz-bruto-'.length));
+    sugerirIvaDesglose(id.slice('dz-bruto-'.length),e.target.closest('.cuotas-form-foot,#desglose-form-mini')||document);
     return;
   }
   if(id.startsWith('dz-iva-')){
