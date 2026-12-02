@@ -2885,6 +2885,13 @@
   .tcu-manual-grid select[data-tcm="tipo"]{width:110px}
   .tcu-manual-grid input[data-tcm="iva"]{width:110px;text-align:right}
   .tcr-cotnota{font-size:11.5px;color:var(--ink-soft);margin:-4px 0 6px}
+
+  .tcu-pt{flex:none;padding:1px 8px;font-size:11px;border-radius:999px;background:transparent;color:var(--ink-soft);border:1px solid var(--rule-strong);cursor:pointer}
+  .tcu-pt:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+  .tcu-partes{margin:0 0 6px 62px;padding:4px 0 4px 10px;border-left:2px solid var(--rule-strong)}
+  .tcu-partes[hidden]{display:none}
+  .tcu-parte{display:grid;grid-template-columns:62px minmax(0,1fr) 120px;gap:8px;font-size:12px;color:var(--ink-soft);padding:2px 0}
+  .tcu-parte .tcu-i{padding-right:34px}
 </style>
 </head>
 <body>
@@ -10001,10 +10008,10 @@ function tcUnicaHtml(entries,o){
   const fila=(d,conFc)=>{ const sec=seccionDesg(d), esA=esFacA(d.tipoFac), key=esc(ctx)+'|'+esc(d.id);
     return `<div class="tcu-fila${conFc?' tcu-conf':''}${d.rg?' tcu-rg'+(o.rg?' on':''):''}">
       <span class="tcu-f">${fmtF(d.fechaPago)}</span>
-      <span class="tcu-d"><span class="tcu-dt" title="${esc(d.detalle||'')}">${esc(d.detalle||'')}</span>${d.cuota?`<span class="tag">cuota ${esc(d.cuota)}</span>`:''}${d.rg&&ed?`<label class="tcu-rg-chk" title="DB.RG 5617 es un impuesto que se cobra al pagar dólares con pesos. Si se pagan con dólares no corresponde abonarlo; tildá la casilla solo si hay que pagarlo en pesos."><input type="checkbox" data-tc-rg="${esc(ctx)}"${o.rg?' checked':''}> Incluir en el total</label>`:''}</span>
+      <span class="tcu-d"><span class="tcu-dt" title="${esc(d.detalle||'')}">${esc(d.detalle||'')}</span>${d.cuota?`<span class="tag">cuota ${esc(d.cuota)}</span>`:''}${(d.partes&&d.partes.length)?`<button type="button" class="tcu-pt" data-tcu-pt="${esc(d.id)}" aria-expanded="${tcuAbiertas.has(d.id)}" title="Ver de qué se compone">${tcuAbiertas.has(d.id)?'▾':'▸'} ${d.partes.length} movimientos</button>`:''}${d.rg&&ed?`<label class="tcu-rg-chk" title="DB.RG 5617 es un impuesto que se cobra al pagar dólares con pesos. Si se pagan con dólares no corresponde abonarlo; tildá la casilla solo si hay que pagarlo en pesos."><input type="checkbox" data-tc-rg="${esc(ctx)}"${o.rg?' checked':''}> Incluir en el total</label>`:''}</span>
       ${conFc?`<span class="tcu-fc">${ed?`<select data-tc-fc="${key}" title="Tipo de factura">${TC_FC.map(t=>`<option value="${t}"${t===(d.tipoFac||'No posee')?' selected':''}>${t}</option>`).join('')}</select>${esA?`<input type="text" inputmode="decimal" data-tc-iva="${key}" value="${d.iva?money(+d.iva):''}" placeholder="IVA" title="IVA contenido en la factura (se descuenta del importe computable)">`:''}`:esc(d.tipoFac||'')}</span>`:''}
       <span class="tcu-i">${montoFmt(+d.bruto||0,sec==='usd'?'USD':'ARS')}</span>
-      ${ed?`<button type="button" class="cuota-del" ${o.delAttr(d.id)} title="Quitar este movimiento del desglose">✕</button>`:'<span></span>'}</div>`; };
+      ${ed?`<button type="button" class="cuota-del" ${o.delAttr(d.id)} title="Quitar este movimiento del desglose">✕</button>`:'<span></span>'}</div>${(d.partes&&d.partes.length)?`<div class="tcu-partes"${tcuAbiertas.has(d.id)?'':' hidden'}>${d.partes.map(p=>`<div class="tcu-parte"><span class="tcu-f">${fmtF(p.fecha)}</span><span class="tcu-dt" title="${esc(p.detalle||'')}">${esc(p.detalle||'')}</span><span class="tcu-i">${montoFmt(+p.bruto||0,sec==='usd'?'USD':'ARS')}</span></div>`).join('')}</div>`:''}`; };
   const grupoPorTarjeta=(sec)=>{
     const l=entries.filter(d=>seccionDesg(d)===sec); if(!l.length) return '<p class="note" style="margin:0 0 8px">Sin movimientos.</p>';
     const m={}; l.forEach(d=>{ (m[d.tarjeta||'']=m[d.tarjeta||'']||[]).push(d); });
@@ -10054,6 +10061,7 @@ async function tcCambiar(ctx,fn,desc,e){
 const ivaSugeridoTc=(bruto,tipo)=>{ const p=PCT_IVA_FAC[tipo]; return p===undefined?0:redondear2((+bruto||0)-(+bruto||0)/(1+p)); };
 document.addEventListener('change',e=>{
   const t=e.target; if(!t||!t.dataset) return;
+  if(t.dataset.tcm==='sec'){ const tj=t.closest('.tcu').querySelector('[data-tcm="tarjeta"]'); if(tj&&t.value==='usd'&&tarjetaFeli()) tj.value=tarjetaFeli(); return; }
   if(t.dataset.tcRg!==undefined){ const v=t.checked, ctx=t.dataset.tcRg; tcCambiar(ctx,r=>{ if(r) r.tcRG=v; else tcForm.rg=v; },v?'incluir DB.RG 5617 en el total':'sacar DB.RG 5617 del total',e); }
   else if(t.dataset.tcCotiz!==undefined){ const v=digitos(t), ctx=t.dataset.tcCotiz; tcCambiar(ctx,r=>{ if(r) r.tcCotiz=v; else tcForm.cotiz=v; },'cotización del dólar',e); }
   else if(t.dataset.tcFc!==undefined){ const [ctx,id]=t.dataset.tcFc.split('|'), v=t.value;
@@ -10062,6 +10070,12 @@ document.addEventListener('change',e=>{
     tcCambiar(ctx,r=>{ const d=(r?r.desglose:desgForm).find(x=>x.id===id); if(d) d.iva=v; },'IVA',e); }
 });
 document.addEventListener('input',e=>{ const t=e.target; if(t&&t.dataset&&(t.dataset.tcCotiz!==undefined||t.dataset.tcIva!==undefined||t.dataset.tcm==='bruto'||t.dataset.tcm==='iva')) formatCampo(t); });
+document.addEventListener('click',e=>{
+  const p=e.target.closest&&e.target.closest('[data-tcu-pt]'); if(!p) return;
+  const id=p.dataset.tcuPt, caja=p.closest('.tcu-fila').nextElementSibling; if(!caja||!caja.classList.contains('tcu-partes')) return;
+  const abre=caja.hidden; caja.hidden=!abre; if(abre) tcuAbiertas.add(id); else tcuAbiertas.delete(id);
+  p.setAttribute('aria-expanded',String(abre)); p.textContent=(abre?'▾ ':'▸ ')+p.textContent.slice(2);
+});
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('[data-tc-add],[data-tc-cargar]'); if(!b) return;
   if(b.dataset.tcCargar!==undefined){ abrirCargaResumen(b.dataset.tcCargar); return; }
@@ -10069,7 +10083,7 @@ document.addEventListener('click',async e=>{
   const bruto=digitos(g('bruto')), detalle=(g('detalle').value||'').trim().toUpperCase();
   if(!detalle||!(bruto>0)){ toast('Completá el detalle y el importe.'); return; }
   const sec=g('sec').value, tipo=sec==='ars'?g('tipo').value:'No posee', ivaM=digitos(g('iva'));
-  const ent={id:uid(),bruto,iva:esFacA(tipo)?(ivaM||ivaSugeridoTc(bruto,tipo)):0,tipoFac:tipo,fechaPago:g('fecha').value||primerDiaMesPrevio(),detalle,tarjeta:sec==='imp'?'':g('tarjeta').value,seccion:sec,moneda:sec==='usd'?'USD':'ARS'};
+  const ent={id:uid(),bruto,iva:esFacA(tipo)?(ivaM||ivaSugeridoTc(bruto,tipo)):0,tipoFac:tipo,fechaPago:g('fecha').value||primerDiaMesPrevio(),detalle,tarjeta:sec==='imp'?'':(sec==='usd'?(tarjetaFeli()||g('tarjeta').value):g('tarjeta').value),seccion:sec,moneda:sec==='usd'?'USD':'ARS'};
   if(ctx==='form'){ desgForm.push(ent); $('f-desglose').checked=true; tcRecalcForm(); pintarDesgForm(); return; }
   tcCambiar(ctx,r=>{ if(!Array.isArray(r.desglose)) r.desglose=[]; r.desglose.push(ent); },'agregar movimiento',e);
 });
@@ -10161,14 +10175,33 @@ function tarjetaDeTitular(num,titular){
   const nombre=sinTildes(titular).split(/\s+/)[0]||'';
   return tarjetasLista().find(t=>{ const suf=sinTildes(t).split(/\s+/).pop(); return nombre&&suf&&(nombre.startsWith(suf)||suf.startsWith(nombre)); })||'';
 }
+// GOOGLE *ADS y FACEBK * se juntan en un solo movimiento (por tarjeta y por sección) con la suma de lo que lo compone; el resto de los ítems, aunque se repitan, no se agrupan.
+const TC_GRUPOS=[{re:/^GOOGLE\s*\*\s*ADS/i,nombre:'GOOGLE *ADS'},{re:/^FACEBK\s*\*/i,nombre:'FACEBK *'}];
+function agruparPublicidad(ent){
+  const out=[], grupos={};
+  ent.forEach(d=>{
+    const g=(d.seccion!=='imp')&&TC_GRUPOS.find(x=>x.re.test(String(d.detalle||'').trim()));
+    if(!g){ out.push(d); return; }
+    const k=g.nombre+'|'+d.seccion+'|'+(d.tarjeta||'');
+    let t=grupos[k];
+    if(!t){ t=grupos[k]={...d,detalle:g.nombre,partes:[]}; delete t.cuota; out.push(t); }
+    t.partes.push({fecha:d.fechaPago,detalle:d.detalle,bruto:d.bruto});
+    if((d.fechaPago||'')>(t.fechaPago||'')) t.fechaPago=d.fechaPago;
+  });
+  out.forEach(d=>{ if(d.partes){ d.partes.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')); d.bruto=redondear2(d.partes.reduce((a,p)=>a+(+p.bruto||0),0)); } });
+  return out;
+}
+const tcuAbiertas=new Set();
+// Los movimientos en dólares siempre se pagan con la tarjeta de crédito de Feli.
+const tarjetaFeli=()=>tarjetasLista().find(t=>/feli/.test(sinTildes(t)))||'';
 function entradasDeResumen(res,mapa){
   const out=[], mk=(f,det,v,sec,tj,extra)=>out.push({id:uid(),bruto:v,iva:0,tipoFac:'No posee',fechaPago:f,detalle:String(det||'').toUpperCase(),tarjeta:tj||'',seccion:sec,moneda:sec==='usd'?'USD':'ARS',...(extra||{})});
   res.tarjetas.forEach(t=>t.consumos.forEach(c=>{
-    const det=c.detalle+(c.cuota?' (CUOTA '+c.cuota+')':''), tj=mapa[t.num]||'', ex=c.cuota?{cuota:c.cuota}:{};
-    if(c.ars) mk(c.fecha,det,c.ars,'ars',tj,ex); if(c.usd) mk(c.fecha,det,c.usd,'usd',tj,ex);
+    const det=c.detalle+(c.cuota?' (CUOTA '+c.cuota+')':''), tj=mapa[t.num]||'', ex=c.cuota?{cuota:c.cuota}:{}, tjUsd=tarjetaFeli()||mapa[(res.tarjetas.find(x=>/^feli/.test(sinTildes(x.titular)))||{}).num]||tj;
+    if(c.ars) mk(c.fecha,det,c.ars,'ars',tj,ex); if(c.usd) mk(c.fecha,det,c.usd,'usd',tjUsd,ex);
   }));
   res.impuestos.slice().sort((a,b)=>(a.rg?1:0)-(b.rg?1:0)).forEach(c=>mk(c.fecha||res.cierre,c.detalle,c.ars,'imp','',c.rg?{rg:true}:{}));
-  return out;
+  return agruparPublicidad(out);
 }
 let tcrCtx=null;
 function ultimaCotizacionUsd(){ const l=rows.filter(x=>x.moneda==='USD'&&x.cotizacion>0).sort((a,b)=>(b.mesPago||'').localeCompare(a.mesPago||'')); return l.length?l[0].cotizacion:0; }
@@ -10252,6 +10285,9 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&tcrCtx){ e.stopPro
 const TC_UNICA_DESDE='2026-12';
 function migrarTarjetaUnica(){
   let cambio=false;
+  // Reparación: en los ítems "Tarjeta de Crédito" impagos, todo movimiento en dólares sin tarjeta aclarada pasa a la tarjeta de Feli.
+  const feli=tarjetaFeli();
+  if(feli) rows.forEach(r=>{ if(esTarjetaUnica(r)&&!r.pago&&Array.isArray(r.desglose)) r.desglose.forEach(d=>{ if(seccionDesg(d)==='usd'&&!d.tarjeta){ d.tarjeta=feli; cambio=true; } }); });
   const viejosF=fijosExtra.filter(f=>esTarjetaVieja(f.item));
   if(viejosF.length){
     const rubro=(viejosF.find(f=>/peso/.test(normDesg(f.item)))||viejosF[0]).rubro;
@@ -10268,8 +10304,8 @@ function migrarTarjetaUnica(){
     delete nuevo.desglose; delete nuevo.metodoTentativo;
     const ent=[]; let cot=0;
     g.forEach(x=>{ const n=normDesg(x.item), sec=/impuesto/.test(n)?'imp':(/(usd|dolar)/.test(n)?'usd':'ars'); if(sec==='usd'&&x.cotizacion>0) cot=x.cotizacion;
-      if(Array.isArray(x.desglose)&&x.desglose.length) x.desglose.forEach(d=>ent.push({...d,id:uid(),seccion:sec,moneda:sec==='usd'?'USD':'ARS'}));
-      else if(+x.bruto>0) ent.push({id:uid(),bruto:+x.bruto,iva:0,tipoFac:'No posee',fechaPago:x.fechaVenc||'',detalle:String(x.item||'').toUpperCase(),tarjeta:'',seccion:sec,moneda:sec==='usd'?'USD':'ARS'}); });
+      if(Array.isArray(x.desglose)&&x.desglose.length) x.desglose.forEach(d=>ent.push({...d,id:uid(),seccion:sec,moneda:sec==='usd'?'USD':'ARS',...(sec==='usd'&&tarjetaFeli()?{tarjeta:tarjetaFeli()}:{})}));
+      else if(+x.bruto>0) ent.push({id:uid(),bruto:+x.bruto,iva:0,tipoFac:'No posee',fechaPago:x.fechaVenc||'',detalle:String(x.item||'').toUpperCase(),tarjeta:sec==='usd'?tarjetaFeli():'',seccion:sec,moneda:sec==='usd'?'USD':'ARS'}); });
     nuevo.tcCotiz=cot; nuevo.tcRG=false;
     if(ent.length){ nuevo.desglose=ent; recalcTarjeta(nuevo); } else nuevo.bruto=redondear2(g.reduce((a,x)=>a+brutoARS(x),0));
     const sinDup=rows.filter(x=>!quitar.has(x.id)&&x.id!=='tcu-'+mes);
