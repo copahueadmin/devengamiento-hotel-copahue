@@ -1251,7 +1251,10 @@
   .ord-sq.q.on{box-shadow:0 5px 12px color-mix(in srgb,var(--c) 35%,transparent)}
   @media (max-width:900px){.ord-sq{width:40px;height:40px}}
   /* gastos fijos y listas internas */
-  #fijos-estado-lista,#admin-usuarios-lista,.admin-usuarios-lista,#fijos-lote-lista,#fm-lista{border-radius:var(--r-md);overflow:hidden;border-color:var(--rule)}
+  #fijos-estado-lista,#admin-usuarios-lista,.admin-usuarios-lista,#fijos-lote-lista,#fm-lista{border-radius:var(--r-md);border-color:var(--rule)}
+  #fijos-estado-lista,#admin-usuarios-lista{overflow:hidden}
+  /* las listas con alto máximo (Cargar mes, rubros/métodos, usuarios) tienen que poder bajar con la rueda para ver todos los ítems */
+  #fijos-lote-lista,#fm-lista,.admin-usuarios-lista{overflow-x:hidden;overflow-y:auto}
   .fijo-estado-row,.fijo-lote-row,.fm-row,.admin-usuario-row{border-bottom-color:color-mix(in srgb,var(--rule) 60%,transparent)}
   .fijo-estado-row:nth-child(odd),.fijo-lote-row:nth-child(odd),.fm-row:nth-child(odd){background:color-mix(in srgb,var(--ink) 7%,transparent)}
   .rrow-detalle-item{border-top-color:color-mix(in srgb,var(--rule) 60%,transparent)}
@@ -2892,6 +2895,18 @@
   .tcu-partes[hidden]{display:none}
   .tcu-parte{display:grid;grid-template-columns:62px minmax(0,1fr) 120px;gap:8px;font-size:12px;color:var(--ink-soft);padding:2px 0}
   .tcu-parte .tcu-i{padding-right:34px}
+
+  .tc-dual{display:flex;justify-content:flex-end;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .tc-dual .tc-u{color:var(--ink-soft);font-size:.92em}
+  .tcu-pesif{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;white-space:nowrap}
+  .ord-pesif{margin-top:6px;padding:4px 12px;font-size:10.5px;letter-spacing:.06em;border-radius:999px}
+
+  /* Edición rápida (importe en cero / recién cargado) */
+  td.ie{cursor:pointer;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--ink) 25%,transparent)}
+  td.ie:hover{background:color-mix(in srgb,var(--warn) 22%,transparent)}
+  td.ie-editando{box-shadow:none;background:color-mix(in srgb,var(--warn) 18%,transparent)}
+  .ie-in{width:100%;min-width:0;box-sizing:border-box;padding:3px 5px;font-size:12.5px;font-family:inherit;text-align:inherit}
+  td[data-c="bruto"] .ie-in{text-align:right}
 </style>
 </head>
 <body>
@@ -4929,6 +4944,19 @@ function itemDeRow(r){
   if(r.dividido&&Array.isArray(r.cuotas)){ const f=r.cuotas.filter(c=>!c.pago&&c.fecha).map(c=>c.fecha).sort(); venc=f[0]||''; }
   return {rowId:r.id,item:nombreDe(r),rubro:r.rubro||'',importe:r.dividido?saldoCuotas(r):(+r.bruto||0),moneda:r.moneda||'ARS',venc,metodo:r.metodoTentativo||'',detalle:r.detalle||'',mesPago:r.mesPago||'',dividido:!!r.dividido,pospuesto:!!r.pospuesto};
 }
+// Tarjeta de Crédito en una orden de pago: se separa en un movimiento en pesos (pesos + impuestos) y otro en dólares, cada uno con su método de pago.
+// Con "Pasar a pesos" el dólar se convierte a la cotización del resumen y se suma al movimiento en pesos.
+const baseRowId=id=>String(id==null?'':id).split('#')[0];
+const rowDe=id=>rows.find(x=>x.id===baseRowId(id));
+const tcPesificado=r=>{ const f=(typeof ordenForm!=='undefined'&&ordenForm)?ordenForm.pesif:null; return (f&&f[r.id]!==undefined)?!!f[r.id]:!!r.tcPesificar; };
+function itemsTarjetaOrden(r){
+  const base=itemDeRow(r), b=brutoTarjeta(r.desglose,r.tcCotiz,r.tcRG);
+  if(!(b.usd>0)) return [base];
+  const pes=tcPesificado(r)&&+r.tcCotiz>0, pesos=redondear2(b.ars+b.imp), nom=nombreDe(r);
+  const out=[{...base,rowId:r.id+'#ars',item:nom+' — en pesos',importe:pes?redondear2(pesos+b.usd*r.tcCotiz):pesos,moneda:'ARS',tcPart:'ars',tcPesificado:pes,tcUsd:b.usd,tcCotiz:+r.tcCotiz||0}];
+  if(!pes) out.push({...base,rowId:r.id+'#usd',item:nom+' — en dólares',importe:b.usd,moneda:'USD',tcPart:'usd',tcCotiz:+r.tcCotiz||0});
+  return out;
+}
 function candidatosOrden(){
   const {desde:desdeSem,hasta}=limitesSemana(0), mesAct=mesActual();
   const domSem=(()=>{ const d=new Date(desdeSem+'T12:00:00'); d.setDate(d.getDate()+6); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
@@ -4936,6 +4964,9 @@ function candidatosOrden(){
   rows.forEach(r=>{
     if(r.tipo!=='gasto'||r.pago||esEcheqPendiente(r)||esDebitoAuto(r)) return;   // el débito automático no se carga a una orden de pago
     const it=itemDeRow(r);
+    // una orden emitida antes de separar pesos / dólares conserva su movimiento entero al modificarla
+    const entero=!!(typeof ordenForm!=='undefined'&&ordenForm&&ordenForm.sel&&ordenForm.sel[r.id]);
+    const partes=esTarjetaUnica(r)&&(r.desglose||[]).length&&!entero?itemsTarjetaOrden(r):[it];
     // Un pago pospuesto solo se ofrece si tiene fecha y esa fecha cae dentro de los pagos semanales de
     // esta semana (del lunes al miércoles siguiente al jueves de pago); sin fecha, o con una fuera de
     // la semana, no aparece entre las opciones.
@@ -4951,7 +4982,7 @@ function candidatosOrden(){
     const enSemana = r.pospuesto ? true : (r.dividido&&Array.isArray(r.cuotas) ? r.cuotas.some(c=>!c.pago&&c.fecha&&c.fecha<=hasta) : !!(r.fechaVenc&&r.fechaVenc<=hasta));
     const mes=r.mesPago||mesAct;
     const grupo=enSemana?'semana':(mes===mesAct?'adelante':(mes<mesAct?'viejos':null));
-    if(grupo) out.push({it,grupo,sugerido});
+    if(grupo) partes.forEach(p=>out.push({it:p,grupo,sugerido:sugerido&&(+p.importe||0)>0}));
   });
   return out;
 }
@@ -4969,9 +5000,9 @@ function candidatosPagados(){
   return out;
 }
 // "Pagado" dentro de una orden: se sumó ya pagado, o se marcó como abonado desde la orden (y el movimiento sigue pago).
-const esItemPagado=i=>!!i&&(!!i.pagoPrevio||(!!i.abonadoTs&&filaAbonada(rows.find(x=>x.id===i.rowId))));
+const esItemPagado=i=>!!i&&(!!i.pagoPrevio||(!!i.abonadoTs&&filaAbonada(rowDe(i.rowId))));
 function textoPagoItem(i){
-  const r=rows.find(x=>x.id===i.rowId);
+  const r=rowDe(i.rowId);
   const f=(r&&r.pago?r.fechaPago:'')||i.pagoFecha||(i.abonadoTs||'').slice(0,10);
   const m=(r&&filaAbonada(r)?(r.metodoPago||''):'')||i.pagoMetodo||i.metodo||'';
   const ech=r&&r.echeqEmitido&&!r.pago?` · se debita el ${fmtFechaCorta(r.fechaDiferida)}`:'';
@@ -4981,7 +5012,8 @@ const EMAIL_ABONA='giuliano.zolvini@hotelcopahue.com';
 function puedeAbonar(o,i){
   if(!(modoPrueba||miEmail()===EMAIL_ABONA)) return false;
   if(!o||estadoOrden(o)==='programada'||!i||i.rech||i.pagoPrevio) return false;
-  const r=rows.find(x=>x.id===i.rowId); return !!r&&r.tipo==='gasto'&&!filaAbonada(r);
+  if(i.tcPart) return false;   // Tarjeta de Crédito partida en pesos / dólares: el pago se marca desde Movimientos
+  const r=rowDe(i.rowId); return !!r&&r.tipo==='gasto'&&!filaAbonada(r);
 }
 // Sugerencia al generar una orden: todo pago pendiente que no esté pospuesto; de los pospuestos, los que vencen (o terminan su pospuesto)
 // en la semana corriente o vencen antes del próximo jueves (hasta el miércoles de la semana próxima inclusive). Queda tildado y se puede cambiar.
@@ -4989,7 +5021,7 @@ function aplicarSugerenciaOrden(f){
   const bloq=itemsEnOrdenesActivas(f.editId), mapaOP=mapaOrdenesServicios();
   f.sel={};
   candidatosOrden().forEach(c=>{
-    const id=c.it.rowId, r=rows.find(x=>x.id===id);
+    const id=c.it.rowId, r=rowDe(id);
     if(!c.sugerido||bloq[id]||!r||servicioBloqueado(r,mapaOP)) return;
     f.meta[id]=c.it; f.sel[id]={comentario:'',metodo:c.it.metodo||''};
   });
@@ -5000,15 +5032,15 @@ function afueraOrden(f){
   const bloq=itemsEnOrdenesActivas(f.editId), mapaOP=mapaOrdenesServicios(), mesAct=mesActual();
   const cands=new Set(candidatosOrden().map(c=>c.it.rowId)), out=[];
   rows.forEach(r=>{
-    if(r.tipo!=='gasto'||r.pago||esEcheqPendiente(r)||f.sel[r.id]) return;
+    if(r.tipo!=='gasto'||r.pago||esEcheqPendiente(r)||f.sel[r.id]||f.sel[r.id+'#ars']||f.sel[r.id+'#usd']) return;
     const it=itemDeRow(r), motivos=[];
     if(bloq[r.id]) motivos.push('ya está en '+bloq[r.id]);
     if(r.pospuesto) motivos.push(r.pospuestoHasta?'pospuesto hasta el '+fmtFechaCorta(r.pospuestoHasta):'pospuesto sin fecha');
     if(!(it.importe>0)) motivos.push('sin importe');
     if(!it.venc) motivos.push('sin fecha de vencimiento');
-    if(!r.pospuesto&&!bloq[r.id]&&!cands.has(r.id)&&(r.mesPago||'')>mesAct) motivos.push('mes de pago futuro');
+    if(!r.pospuesto&&!bloq[r.id]&&!cands.has(r.id)&&!cands.has(r.id+'#ars')&&(r.mesPago||'')>mesAct) motivos.push('mes de pago futuro');
     if(!motivos.length) motivos.push('disponible, sin tildar');
-    out.push({r,it,motivos,pospuesto:!!r.pospuesto,incluible:cands.has(r.id)&&!bloq[r.id]&&!servicioBloqueado(r,mapaOP)&&it.importe>0});
+    out.push({r,it,motivos,pospuesto:!!r.pospuesto,incluible:(cands.has(r.id)||cands.has(r.id+'#ars'))&&!bloq[r.id]&&!servicioBloqueado(r,mapaOP)&&it.importe>0});
   });
   out.sort((a,b)=>(a.it.venc||'9999').localeCompare(b.it.venc||'9999')||a.it.item.localeCompare(b.it.item,'es'));
   return out;
@@ -5031,13 +5063,13 @@ function itemsEnOrdenesActivas(exceptoId){
   const m={};
   // Un movimiento queda reservado mientras su orden esté vigente (sin vencer) o si ya fue autorizado;
   // los de una orden vencida (no autorizados) o rechazados vuelven a estar disponibles.
-  OrdenesDB.lista.forEach(o=>{ if(o.id===exceptoId) return; const vig=ordenVigente(o); (o.items||[]).forEach(i=>{ if((vig&&!i.rech)||i.aut) m[i.rowId]=o.id; }); });
+  OrdenesDB.lista.forEach(o=>{ if(o.id===exceptoId) return; const vig=ordenVigente(o); (o.items||[]).forEach(i=>{ if((vig&&!i.rech)||i.aut){ m[i.rowId]=o.id; if(i.tcPart) m[baseRowId(i.rowId)]=o.id; else { m[i.rowId+'#ars']=o.id; m[i.rowId+'#usd']=o.id; } } }); });   // un ítem entero de una orden anterior también reserva sus partes en pesos / dólares
   return m;
 }
 
 // Movimientos que ya fueron autorizados en otra orden (rowId → número de esa orden).
 function itemsAprobadosEnOtras(exceptoId){
-  const m={}; OrdenesDB.lista.forEach(o=>{ if(o.id===exceptoId) return; (o.items||[]).forEach(i=>{ if(i.aut&&!i.rech) m[i.rowId]=o.id; }); });
+  const m={}; OrdenesDB.lista.forEach(o=>{ if(o.id===exceptoId) return; (o.items||[]).forEach(i=>{ if(i.aut&&!i.rech){ m[i.rowId]=o.id; if(i.tcPart) m[baseRowId(i.rowId)]=o.id; else { m[i.rowId+'#ars']=o.id; m[i.rowId+'#usd']=o.id; } } }); });
   return m;
 }
 // Tasas municipales sin datos para pagar: "SERVICIOS SANITARIOS MEDIDOS" y "SERVICIOS PÚBLICOS URBANOS" (todas sus
@@ -5231,7 +5263,7 @@ function opAutorizadaDe(rowId){
   // 1º: la orden donde el movimiento ya fue autorizado; 2º: una orden vigente (pendiente/parcial) que lo incluye sin autorizar
   let aut=null, pend=null;
   OrdenesDB.lista.forEach(o=>{ (o.items||[]).forEach(i=>{
-    if(i.rowId!==rowId) return;
+    if(baseRowId(i.rowId)!==rowId) return;
     if(i.aut){ if(!aut||Date.parse(i.aut.ts)>Date.parse(aut.item.aut.ts)) aut={orden:o,item:i,aprobado:true}; }
     else if(!i.rech&&ordenAbierta(o)){ pend={orden:o,item:i,aprobado:false}; }
   }); });
@@ -5577,7 +5609,7 @@ function abrirModalOrden(m){ ordModal=m; $('ord-modal').hidden=false; pintarModa
 function cerrarModalOrden(){ ordModal=null; const m=$('ord-modal'); if(m) m.hidden=true; $('ord-tip').hidden=true; }
 function infoMovimientoHtml(rowId,o){
   const oi=o&&(o.items||[]).find(i=>i.rowId===rowId);
-  const r=rows.find(x=>x.id===rowId);
+  const r=rowDe(rowId);
   const fila=(t,v)=>`<div class="om-fila"><span class="om-lab">${t}</span><span class="om-val">${v}</span></div>`;
   let h='';
   if(r){
@@ -5691,7 +5723,9 @@ function filaCandidato(c,bloq,f){
     <label class="ord-check"><input type="checkbox" data-ord-sel="${esc(i.rowId)}"${sel?' checked':''}${enOtra?' disabled':''}></label>
     <div class="ord-main"><b>${esc(i.item)}</b> <span class="ord-rubro">${esc(i.rubro)}</span>
       ${pag?`<span class="tag pagado">${esc(textoPagoItem(i))}</span>`:''}${i.dividido&&!pag?'<span class="tag">pago dividido (saldo)</span>':''}${i.pospuesto?'<span class="tag pp">pospuesto</span>':''}${enOtra?`<span class="tag${(f._aprob||{})[i.rowId]?' pagado':''}">${(f._aprob||{})[i.rowId]?'aprobado en':'ya está en'} ${esc((f._aprob||{})[i.rowId]||enOtra)}</span>`:''}${c.nota?`<span class="tag">${esc(c.nota)}</span>`:''}${c.grupo==='semana'?'<span class="tag pp">esta semana</span>':(c.grupo==='viejos'&&!c.nota?'<span class="tag">mes anterior</span>':'')}
-      ${i.detalle?`<div class="ord-det-mov">${esc(i.detalle)}</div>`:''}</div>
+      ${i.detalle?`<div class="ord-det-mov">${esc(i.detalle)}</div>`:''}
+      ${i.tcPart==='usd'?`<button type="button" class="ord-pesif" data-ord-pesif="${esc(baseRowId(i.rowId))}" data-ord-pesif-v="1" title="Convierte los dólares a pesos con la cotización del resumen (1 U$S = $ ${esc(money(+i.tcCotiz||0))}) y los suma al movimiento en pesos"${+i.tcCotiz>0?'':' disabled'}>PASAR A PESOS</button>${+i.tcCotiz>0?'':'<span class="tag">falta la cotización</span>'}`:''}
+      ${i.tcPart==='ars'&&i.tcPesificado?`<span class="tag pagado">incluye U$S ${esc(money(+i.tcUsd||0))} pasados a pesos (× ${esc(money(+i.tcCotiz||0))})</span><button type="button" class="ord-pesif" data-ord-pesif="${esc(baseRowId(i.rowId))}" data-ord-pesif-v="0">VOLVER A DÓLARES</button>`:''}</div>
     <div class="ord-venc">${venc}</div><div class="ord-imp">${montoFmt(i.importe,i.moneda)}</div>
     <div class="ord-extra"${sel?'':' hidden'}>
       ${pag?'':`<select data-ord-metodo="${esc(i.rowId)}" title="Método de pago con el que se abonaría"><option value="">Sin método definido</option>${metodosLista().map(m=>`<option${m===metodoSel?' selected':''}>${esc(m)}</option>`).join('')}</select>`}
@@ -5721,12 +5755,12 @@ function renderOrdenForm(){
   const efectivo=c=>({...c.it,metodo:(f.sel[c.it.rowId]&&f.sel[c.it.rowId].metodo!==undefined)?f.sel[c.it.rowId].metodo:c.it.metodo});
   // Siempre agrupado por método de pago y, dentro de cada uno, en orden alfabético
   // Los servicios sin vencimiento/orden/pago (grises) van aparte, al final de todo. Una orden que ya los incluía los trae normales.
-  const esGris=c=>{ const r=rows.find(x=>x.id===c.it.rowId); return !c.nota && servicioBloqueado(r,mapaOP) && !(f.editId&&f.orig&&f.orig[c.it.rowId]); };
+  const esGris=c=>{ const r=rowDe(c.it.rowId); return !c.nota && servicioBloqueado(r,mapaOP) && !(f.editId&&f.orig&&f.orig[c.it.rowId]); };
   const grises=cands.filter(esGris); cands.forEach(c=>{ c.gris=false; }); grises.forEach(c=>{ c.gris=true; });
   const mapa={}; cands.filter(c=>!c.gris).forEach(c=>{ const it=efectivo(c); (mapa[it.metodo||'']=mapa[it.metodo||'']||[]).push(c); });
   const metN=Math.max(8,...Object.keys(mapa).map(k=>etiquetaMetodo(k).length));
   const cuerpo=`<div class="ord-grupos" style="--met-n:${metN}">`+Object.keys(mapa).sort((a,b)=>a===''?1:b===''?-1:a.localeCompare(b,'es')).map(k=>{
-    const arr=tasasAlFinal(mapa[k].slice().sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')),c=>{ const r=rows.find(x=>x.id===c.it.rowId); return !!r&&esTasaAlFinal(r); });
+    const arr=tasasAlFinal(mapa[k].slice().sort((x,y)=>(baseRowId(x.it.rowId)===baseRowId(y.it.rowId)&&x.it.tcPart!==y.it.tcPart)?(x.it.tcPart==='ars'?-1:1):x.it.item.localeCompare(y.it.item,'es')),c=>{ const r=rowDe(c.it.rowId); return !!r&&esTasaAlFinal(r); });
     return `<div class="ord-grupo"><div class="ord-grupo-tit"><span>${esc(etiquetaMetodo(k))}</span><span>${arr.length} movimiento${arr.length===1?'':'s'}</span><span>${totalesTxt(arr.map(c=>c.it))}</span></div>${arr.map(c=>filaCandidato(c,bloq,f)).join('')}</div>`;
   }).join('')+(grises.length?`<div class="ord-grupo serv-aparte"><div class="ord-grupo-tit"><span>Servicios sin fecha de vencimiento</span><span>${grises.length} movimiento${grises.length===1?'':'s'}</span><span>${totalesTxt(grises.map(c=>c.it))}</span></div>${grises.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+(pagCands.length?`<div class="ord-grupo pagado-aparte"><div class="ord-grupo-tit"><span>Estado: Pagado</span><span>${pagCands.length} movimiento${pagCands.length===1?'':'s'}</span><span>${totalesTxt(pagCands.map(c=>c.it))}</span></div><div class="ord-pag-nota">Movimientos que ya figuran como pagos (marcados en los últimos ${PAGADO_DIAS} días). Se muestran en la orden como "Pagado" y no suman al total a pagar.</div>${pagCands.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+(preCands.length?`<div class="ord-grupo preaprobado-aparte"><div class="ord-grupo-tit"><span>Estado: pre-aprobado</span><span>${preCands.length} movimiento${preCands.length===1?'':'s'}</span><span>${totalesTxt(preCands.map(c=>c.it))}</span></div><div class="ord-pag-nota">Movimientos que ya fueron aprobados en otra orden de pago: no se pueden incluir en esta.</div>${preCands.sort((x,y)=>x.it.item.localeCompare(y.it.item,'es')).map(c=>filaCandidato(c,bloq,f)).join('')}</div>`:'')+'</div>';
   const destinatarios=usuarios.filter(u=>u.activo!==false&&(u.email||'').toLowerCase()!==e);
@@ -5798,9 +5832,23 @@ async function guardarOrdenForm(){
       toast(programadaTs?'Orden '+id+' programada: se publicará el '+fmtFechaHora(programadaTs)+'.':'Orden de pago '+id+' emitida.');
     }
   }catch(err){ toast(err.message||'No se pudo guardar la orden.'); return; }
+  // "Pasar a pesos" queda guardado en el ítem Tarjeta de Crédito: en Registrados se ve un solo total en pesos.
+  if(f.pesif){ let cambio=false; Object.keys(f.pesif).forEach(rid=>{ const r=rows.find(x=>x.id===rid); if(r&&ids.some(k=>baseRowId(k)===rid)&&!!r.tcPesificar!==!!f.pesif[rid]){ r.tcPesificar=!!f.pesif[rid]; cambio=true; } }); if(cambio){ save(); render(); } }
   renderOrdenes();
   $('panel-ordenes').scrollIntoView({behavior:'smooth',block:'start'});
 }
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-ord-pesif]'); if(!b||!ordenForm) return;
+  const f=ordenForm, id=b.dataset.ordPesif, r=rows.find(x=>x.id===id); if(!r) return;
+  const pasar=b.dataset.ordPesifV==='1';
+  if(pasar&&!(+r.tcCotiz>0)){ toast('Falta la cotización del dólar en el ítem Tarjeta de Crédito.'); return; }
+  f.pesif=f.pesif||{}; f.pesif[id]=pasar;
+  const sa=f.sel[id+'#ars'], su=f.sel[id+'#usd'];
+  if(pasar){ if(su&&!sa) f.sel[id+'#ars']={...su}; delete f.sel[id+'#usd']; delete f.meta[id+'#usd']; }
+  else if(sa&&!su) f.sel[id+'#usd']={comentario:'',metodo:sa.metodo||''};
+  candidatosOrden().forEach(c=>{ if((c.it.rowId===id+'#ars'||c.it.rowId===id+'#usd')&&f.sel[c.it.rowId]) f.meta[c.it.rowId]=c.it; });
+  renderOrdenForm();
+});
 // Quien autorizó o rechazó un ítem puede deshacerlo dentro de los 15 minutos posteriores.
 // Aviso por correo (lo manda la función de Netlify "notificar-op"; ver copia-de-seguridad/). Corre en segundo plano:
 // nunca demora ni rompe la acción de la pantalla, y en modo prueba no manda nada.
@@ -5842,7 +5890,7 @@ async function restablecerOrden(id,desdeEnlace){
     const otras=itemsEnOrdenesActivas(x.id), fuera=[];
     const items=(x.items||[]).filter(i=>{
       if(!itemPendiente(i)) return true;
-      const r=rows.find(rr=>rr.id===i.rowId);
+      const r=rowDe(i.rowId);
       const motivo=!r?'ya no existe':(r.pago?'ya está pagado':(otras[i.rowId]?'ya está en la orden '+otras[i.rowId]:''));
       if(motivo){ fuera.push({rowId:i.rowId,item:i.item,motivo}); return false; }
       return true;
@@ -6962,7 +7010,7 @@ function pintarDesgForm(){
   mini.hidden=uni;
   if(uni){
     $('desglose-form-head').innerHTML='Desglose del resumen de tarjeta';
-    $('desglose-form-list').innerHTML=tcUnicaHtml(desgForm,{ctx:'form',cotiz:tcForm.cotiz,rg:tcForm.rg,delAttr:id=>`data-desgf-del="${id}"`,cargarBtn:true});
+    $('desglose-form-list').innerHTML=tcUnicaHtml(desgForm,{ctx:'form',cotiz:tcForm.cotiz,rg:tcForm.rg,pesif:tcForm.pesif,delAttr:id=>`data-desgf-del="${id}"`,cargarBtn:true});
     $('desglose-form-nota').textContent='El importe del ítem sale de este desglose: pesos + impuestos + dólares a la cotización indicada. DB.RG 5617 no suma salvo que tildes "Incluir en el total".';
     return;
   }
@@ -7060,7 +7108,7 @@ function limpiarForm(){
   if(stickyFechaPago===null) resetStickyCarga();  // primera carga de la página: todavía no hay nada "pegajoso"
   $('f-fechapago').value=stickyFechaPago;$('wrap-fechapago').hidden=false;
   mesCorrManual=false; $('f-mespago').value=mesActual(); $('f-mescorr').value=mesCorrAuto('');
-  desgForm=[]; tcForm.cotiz=0; tcForm.rg=false; $('f-desglose').checked=false; pintarDesgForm();
+  desgForm=[]; tcForm.cotiz=0; tcForm.rg=false; tcForm.pesif=false; $('f-desglose').checked=false; pintarDesgForm();
   $('f-clase-mant').value=''; actualizarClaseMant();
   $('f-moneda').value='ARS';$('f-cotizacion').value='';$('wrap-cotizacion').hidden=true;
   $('lbl-fechapago').textContent = modo==='gasto'?'Fecha de vencimiento':'Fecha de cobro';
@@ -7128,7 +7176,7 @@ async function abrirEdicion(id){
   if(r.pospuesto && !r.pago && r.pospuestoHasta) $('f-posp-hasta').value=r.pospuestoHasta;
   $('f-marcar-fijo').checked = !!r.fijo;
   desgForm = (r.tipo==='gasto'&&Array.isArray(r.desglose)) ? r.desglose.map(d=>({...d})) : [];
-  tcForm.cotiz=+r.tcCotiz||0; tcForm.rg=!!r.tcRG;
+  tcForm.cotiz=+r.tcCotiz||0; tcForm.rg=!!r.tcRG; tcForm.pesif=!!r.tcPesificar;
   $('f-desglose').checked = desgForm.length>0; pintarDesgForm();
   cuotasForm = (r.dividido&&Array.isArray(r.cuotas)) ? r.cuotas.map(c=>({importe:+c.importe||0,mesPago:c.mesPago||'',fecha:c.fecha||'',pago:!!c.pago,metodoPago:c.metodoPago||''})) : [];
   $('wrap-fechapago').hidden = !!r.dividido;
@@ -7225,7 +7273,7 @@ $('btn-add').addEventListener('click',async()=>{
     desglose: (modo==='gasto' && $('f-desglose').checked) ? desgForm.map(d=>({...d})) : [],
     claseMant: (modo==='gasto' && esRubroMant(rubroSel)) ? $('f-clase-mant').value : ''};
   if(modo==='gasto'&&esTarjetaUnicaItem(item)){
-    datos.tcCotiz=tcForm.cotiz||0; datos.tcRG=!!tcForm.rg; datos.moneda='ARS'; datos.cotizacion=0;
+    datos.tcCotiz=tcForm.cotiz||0; datos.tcRG=!!tcForm.rg; datos.tcPesificar=!!tcForm.pesif; datos.moneda='ARS'; datos.cotizacion=0;
     if(datos.desglose.length){ const bt=brutoTarjeta(datos.desglose,datos.tcCotiz,datos.tcRG); datos.bruto=bt.total; datos.iva=bt.iva; datos.tipoFac=bt.iva>0?'A':'No posee'; }
     else { datos.iva=0; datos.tipoFac='No posee'; }
   }
@@ -9232,6 +9280,11 @@ function tablaHtml(view,sortState,tablaId){
   const hastaSemNaranja=hastaSinImporteFuerte();
   const mapaServ=mapaOrdenesServicios();
   const mapaHist=indiceHistorial(), mapaDet=mapaDetalladosEnTarjeta();
+  // Tarjeta de Crédito: total en pesos (pesos + impuestos) y, a la derecha, el total en dólares; con "Pasar a pesos" queda un único total en pesos.
+  const celdaBrutoTarjeta=r=>{ const b=brutoTarjeta(r.desglose,r.tcCotiz,r.tcRG), p=redondear2(b.ars+b.imp);
+    if(!(b.usd>0)) return moneyFull(p);
+    if(r.tcPesificar&&+r.tcCotiz>0) return `<div>${moneyFull(b.total)}</div><span class="fx-sub">incl. U$S ${money(b.usd)} a $ ${money(+r.tcCotiz)}</span>`;
+    return `<div class="tc-dual"><span class="tc-p">${moneyFull(p)}</span><span class="tc-u">${moneyFull(b.usd,'U$S')}</span></div>`; };
   const montoCell=(valOriginal,valARS,usd)=> usd
     ? `<div>${moneyFull(valOriginal,'U$S')}</div><span class="fx-sub">≈ ${moneyFull(valARS)}</span>`
     : moneyFull(valOriginal);
@@ -9311,11 +9364,13 @@ function tablaHtml(view,sortState,tablaId){
         : `<td class="cp" data-c="estado"><button type="button" class="cp-badge ${r.pago?'pagado':'pendiente'}" data-tog="${r.id}" title="${r.pago?('Pagado el '+fmtFechaCorta(r.fechaPago)+(r.metodoPago?' · '+esc(r.metodoPago):'')+(r.fechaDiferida?' · diferido al '+fmtFechaCorta(r.fechaDiferida):'')+' — clic para desmarcar'):(esIng?'Marcar como cobrado':'Marcar como pagado')}">${r.pago?fmtFechaCorta(r.fechaPago)+((!esIng&&r.metodoPago==='E-cheq')?'<span class="cp-tick">✓</span>':''):(esIng?'Cobrar':'Pagar')}</button>${tagPosp}</td>`;
       const btnEdit = `<button class="rowbtn plain" data-edit="${r.id}" title="Modificar">${ICO_EDIT}</button>`;
       const btnDel = `<button class="rowbtn plain" data-del="${r.id}" title="Eliminar">${ICO_DEL}</button>`;
-      const tdFactura = mostrarFC ? `<td data-c="factura">${esIng?'<span class="tag">—</span>':`<span class="tag ${esFacA(r.tipoFac)?'A':(r.tipoFac==='Sin emitir'?'SE':'')}">${esc(r.tipoFac||'No posee')}</span>`}</td>` : '';
+      const ie=(!esIng)?edicionRapida(r):'';   // importe en cero (o recién cargado, durante 60 s): se edita ahí mismo
+      const ieA=(campo,tit)=>ie?` data-ie="${campo}" title="${tit}"`:'';
+      const tdFactura = mostrarFC ? `<td data-c="factura"${ie?' class="ie"':''}${ieA('factura','Tocá para elegir el tipo de factura')}>${esIng?'<span class="tag">—</span>':`<span class="tag ${esFacA(r.tipoFac)?'A':(r.tipoFac==='Sin emitir'?'SE':'')}">${esc(r.tipoFac||'No posee')}</span>`}</td>` : '';
       const tdFacturado = mostrarFacturado ? `<td data-c="facturado">${esIng?`<span class="tag ${r.fact==='No Facturado'?'nf':(r.fact==='Facturado'?'fa':'')}">${r.fact==='No Facturado'?'No':(r.fact==='Facturado'?'Sí':'—')}</span>`:'<span class="tag EG">—</span>'}</td>` : '';
       // Método de pago: si es un pago dividido, se listan los métodos de las cuotas ya pagas,
       // apilados igual que las fechas de Estado.
-      const tdMetodo = mostrarMetodo ? `<td data-c="metodo">${
+      const tdMetodo = mostrarMetodo ? `<td data-c="metodo"${ie?' class="ie"':''}${ieA('metodo','Tocá para elegir el método de pago')}>${
           esIng ? '<span class="tag EG">—</span>'
           : div ? (()=>{ const ms=[...new Set(r.cuotas.filter(c=>c.metodoPago&&(c.pago||c.metodoPago==='E-cheq')).map(c=>c.metodoPago))]; return !ms.length?'<span class="tag EG">—</span>':(ms.length===1?metodoChip(ms[0]):`<div class="cp-stack">${ms.map(m=>`<span class="cp-stack-line">${metodoChip(m)}</span>`).join('')}</div>`); })()
           : (r.metodoPago ? metodoChip(r.metodoPago) : ((!r.pago && r.metodoTentativo) ? metodoChip(r.metodoTentativo,true) : '<span class="tag EG">—</span>'))
@@ -9338,12 +9393,12 @@ function tablaHtml(view,sortState,tablaId){
       const filaPrincipal = `<tr data-row-id="${r.id}" class="${r.pago?'paid':'unpaid'}${parcial?' parcial':''}${r.id===editId?' editing':''}${!esComp(r)?' nocomp':''}${claseImpago}${clasePago}${opAut?(opAut.aprobado?' en-orden-aut':' en-orden-pend'):''}">
       <td data-c="tipo"><span class="tipo-ic ${esIng?'ing':'gas'}" title="${esIng?'Ingreso':'Gasto'}">${esIng?ICO_T_ING:ICO_T_GAS}</span>${!esIng?`<span class="tipo-ic ${r.fijo?'fijo':'var'}" title="${r.fijo?'Gasto fijo':'Gasto variable'}">${r.fijo?ICO_T_FIJO:ICO_T_VAR}</span>`:''}</td>
       <td class="mono" data-c="mesPago">${(()=>{ const ma=mesAutorizacionEcheq(r); return ma?`<b class="mes-aut" title="Mes en que se autorizó el pago del e-cheq${r.mesPago&&r.mesPago!==ma?' — se debita en '+esc(mesLargo(r.mesPago))+(r.fechaDiferida?' (fecha diferida '+esc(fmtFechaCorta(r.fechaDiferida))+')':''):''}">${mesNum(ma)}</b>`:'<b>'+mesNum(r.mesPago)+'</b>'; })()}</td>
-      <td class="mono" data-c="mesCorr"><b>${mesNum(r.mesCorr)}</b></td>
+      <td class="mono${ie?' ie':''}" data-c="mesCorr"${ieA('mesCorr','Tocá para cambiar el mes de consumo')}><b>${mesNum(r.mesCorr)}</b></td>
       ${tdItem}
-      <td class="num${usd?' dual':''}${r.bruto<0?' negv':''}" data-c="bruto">${montoCell(r.bruto,brutoARS(r),usd)}${variacionHtml(r,mapaHist)}</td>
+      <td class="num${usd?' dual':''}${r.bruto<0?' negv':''}${ie?' ie':''}" data-c="bruto"${ieA('bruto',(+r.bruto)?'Tocá para corregir el importe (solo durante 60 segundos)':'Tocá para escribir el importe')}>${(esTarjetaUnica(r)&&(r.desglose||[]).length)?celdaBrutoTarjeta(r):montoCell(r.bruto,brutoARS(r),usd)}${variacionHtml(r,mapaHist)}</td>
       <td class="num${usd?' dual':''}${n<0?' negv':(esIng?' ing':'')}" data-c="neto">${montoCell(n,netoARS(r),usd)}${(!esIng&&esFacA(r.tipoFac))?`<span class="ivanota iva-neto">IVA ${moneyFull(r.iva)}</span>`:''}</td>
       ${tdFactura}${tdFacturado}
-      <td class="mono" data-c="venc">${(!esIng&&r.fechaVenc)?((!r.pago&&r.vencTentativo)?`<span class="tentativo" title="Vencimiento orientativo, según el último registro de este ítem. Todavía no está confirmado.">${fmtFechaCorta(r.fechaVenc).toUpperCase()}</span>`:fmtFechaCorta(r.fechaVenc).toUpperCase()):'—'}</td>
+      <td class="mono${ie?' ie':''}" data-c="venc"${ieA('venc','Tocá para cambiar la fecha de vencimiento')}>${(!esIng&&r.fechaVenc)?((!r.pago&&r.vencTentativo)?`<span class="tentativo" title="Vencimiento orientativo, según el último registro de este ítem. Todavía no está confirmado.">${fmtFechaCorta(r.fechaVenc).toUpperCase()}</span>`:fmtFechaCorta(r.fechaVenc).toUpperCase()):'—'}</td>
       ${cpCell}
       ${tdMetodo}
       <td class="computable" data-c="comp">${esIng?'<span class="tag EG">—</span>':excluidoPorTC(r)?`<input type="checkbox" disabled data-comp="${r.id}" title="Pagado con tarjeta de crédito: no suma al total de egresos de este mes. Se cuenta cuando se abona la tarjeta (ítem Tarjeta de crédito y su desglose).">`:`<input type="checkbox" ${r.comp!==false?'checked':''} data-comp="${r.id}" title="${r.comp!==false?'Computable: resta en el resultado. Destildá si se pagó pero no es gasto del hotel.':'No computable: se pagó pero no afecta el resultado. Tildá para contarlo como gasto.'}">`}</td>
@@ -9361,6 +9416,74 @@ function tablaHtml(view,sortState,tablaId){
     </tfoot>
   </table></div>`;
 }
+
+/* ---------- Edición rápida en Registrados ----------
+   Un gasto impago con importe en cero se completa ahí mismo, sin ventanas: al tocar el importe se escribe. Hasta entonces y durante los 60 segundos
+   posteriores a cargarlo también se pueden cambiar en la propia celda el vencimiento (aunque fuera tentativo), el método de pago, el mes de consumo
+   y el tipo de factura. Pasado ese tiempo quedan bloqueados, como el resto: solo se editan con el botón de editar. */
+const IMPORTE_VENTANA_MS=60000;
+function edicionRapida(r){
+  if(!r||r.tipo!=='gasto'||r.pago||r.dividido||(r.desglose||[]).length||esEcheqPendiente(r)) return '';
+  if(!(+r.bruto)) return 'cero';
+  if(r.importeTs&&Date.now()-Date.parse(r.importeTs)<IMPORTE_VENTANA_MS) return 'ventana';
+  return '';
+}
+const IE_FC=['No posee','A','A | 27%','A | 10.5%','B','C','Sin emitir'];
+function ieAbrir(td){
+  const tr=td.closest('tr[data-row-id]'); if(!tr) return;
+  const r=rows.find(x=>x.id===tr.dataset.rowId), campo=td.dataset.ie;
+  if(!r||!edicionRapida(r)){ toast('Pasaron más de 60 segundos: para modificarlo usá el botón de editar.'); return; }
+  let el;
+  if(campo==='bruto'){ el=document.createElement('input'); el.type='text'; el.inputMode='decimal'; el.placeholder='Importe'; el.value=(+r.bruto)?money(+r.bruto):''; }
+  else if(campo==='venc'){ el=document.createElement('input'); el.type='date'; el.value=r.fechaVenc||''; }
+  else if(campo==='mesCorr'){ el=document.createElement('input'); el.type='month'; el.value=r.mesCorr||''; }
+  else if(campo==='metodo'){ el=document.createElement('select'); el.innerHTML='<option value="">Sin método</option>'+metodosLista().map(m=>`<option${m===(r.metodoTentativo||'')?' selected':''}>${esc(m)}</option>`).join(''); }
+  else if(campo==='factura'){ el=document.createElement('select'); el.innerHTML=IE_FC.map(t=>`<option${t===(r.tipoFac||'No posee')?' selected':''}>${esc(t)}</option>`).join(''); }
+  else return;
+  el.className='ie-in'; el.dataset.ieCampo=campo; el.dataset.ieRow=r.id;
+  td.classList.add('ie-editando'); td.innerHTML=''; td.appendChild(el); el.focus(); if(el.select&&el.type==='text') el.select();
+}
+async function ieGuardar(el,td){
+  const r=rows.find(x=>x.id===el.dataset.ieRow), campo=el.dataset.ieCampo; if(!r) return;
+  if(!edicionRapida(r)){ toast('Pasaron más de 60 segundos: para modificarlo usá el botón de editar.'); refrescarTrasAccion({target:td}); return; }
+  let v=el.value, det='';
+  if(campo==='bruto'){ v=digitos(el); if(!(v>0)){ refrescarTrasAccion({target:td}); return; } }
+  if(!(await asegurarUsuario())) return;
+  guardarParaDeshacer('edición rápida de "'+nombreDe(r)+'"');
+  if(campo==='bruto'){ if(!(+r.bruto)) r.importeTs=new Date().toISOString(); r.bruto=v; r.iva=esFacA(r.tipoFac)?ivaSugeridoTc(v,r.tipoFac):0; det='importe '+money(v); }
+  else if(campo==='venc'){ r.fechaVenc=v||''; delete r.vencTentativo; det='vencimiento '+(v?fmtFechaCorta(v):'sin fecha'); }
+  else if(campo==='mesCorr'){ if(!v){ refrescarTrasAccion({target:td}); return; } r.mesCorr=v; det='mes de consumo '+mesNum(v); }
+  else if(campo==='metodo'){ r.metodoTentativo=v; det='método '+(v||'sin método'); }
+  else if(campo==='factura'){ r.tipoFac=v; r.iva=(esFacA(v)&&+r.bruto>0)?ivaSugeridoTc(r.bruto,v):0; det='tipo de factura '+v; }
+  registrarHistorial('Edición rápida',r,det);
+  save(); refrescarTrasAccion({target:td});
+}
+document.addEventListener('click',e=>{
+  const td=e.target.closest&&e.target.closest('td[data-ie]'); if(!td||td.querySelector('.ie-in')) return;
+  ieAbrir(td);
+});
+document.addEventListener('keydown',e=>{
+  const el=e.target; if(!el||!el.classList||!el.classList.contains('ie-in')) return;
+  if(e.key==='Enter'){ e.preventDefault(); el._hecho=true; ieGuardar(el,el.closest('td')); }
+  else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); el._hecho=true; refrescarTrasAccion({target:el.closest('td')}); }
+},true);
+document.addEventListener('input',e=>{ const el=e.target; if(el&&el.classList&&el.classList.contains('ie-in')&&el.dataset.ieCampo==='bruto') formatCampo(el); });
+document.addEventListener('change',e=>{
+  const el=e.target; if(!el||!el.classList||!el.classList.contains('ie-in')||el.dataset.ieCampo==='bruto') return;
+  el._hecho=true; ieGuardar(el,el.closest('td'));
+});
+document.addEventListener('focusout',e=>{
+  const el=e.target; if(!el||!el.classList||!el.classList.contains('ie-in')) return;
+  const td=el.closest('td');
+  setTimeout(()=>{ if(el._hecho||!document.body.contains(el)) return; el._hecho=true; if(el.dataset.ieCampo==='bruto') ieGuardar(el,td); else refrescarTrasAccion({target:td}); },160);
+});
+// al cumplirse los 60 segundos, las celdas se bloquean solas
+(function(){ let prev=new Set(); setInterval(()=>{
+  const ahora=new Set(rows.filter(r=>edicionRapida(r)==='ventana').map(r=>r.id));
+  const vencio=[...prev].some(id=>!ahora.has(id)); prev=ahora;
+  if(vencio&&!document.querySelector('.ie-in')) render();
+},3000); })();
+
 // tablaHtml se reutiliza en Registrados, en el Detalle del período del dashboard y en Pagos de
 // la semana; esto decide cuál de las cuatro hay que volver a pintar según de dónde vino la acción.
 function refrescarTrasAccion(e){
@@ -9999,7 +10122,7 @@ function brutoTarjeta(desg,cotiz,rg){
 }
 // El IVA de las facturas A cargadas en el desglose (en pesos) se descuenta del importe: el neto del ítem es lo computable.
 function recalcTarjeta(r){ const b=brutoTarjeta(r.desglose,r.tcCotiz,r.tcRG); r.bruto=b.total; r.moneda='ARS'; r.cotizacion=0; r.iva=b.iva; r.tipoFac=b.iva>0?'A':'No posee'; return b; }
-const tcForm={cotiz:0,rg:false};   // cotización y "incluir RG 5617" del ítem que se está cargando/editando en el formulario
+const tcForm={cotiz:0,rg:false,pesif:false};   // cotización y "incluir RG 5617" del ítem que se está cargando/editando en el formulario
 
 const TC_FC=['No posee','A','A | 27%','A | 10.5%','B','C'];
 function tcUnicaHtml(entries,o){
@@ -10034,7 +10157,8 @@ function tcUnicaHtml(entries,o){
   return `<div class="tcu" data-tcu="${esc(ctx)}">
     ${resumen}
     <div class="tcu-barra">${ed?`<label class="tcu-cotiz">Cotización del dólar (1 U$S = $) <input type="text" inputmode="decimal" data-tc-cotiz="${esc(ctx)}" value="${o.cotiz?money(+o.cotiz):''}" placeholder="0"></label>`:''}
-      ${ed&&o.cargarBtn?`<button type="button" class="ghost" data-tc-cargar="${esc(ctx)}">Cargar el resumen…</button>`:''}</div>
+      ${ed&&o.cargarBtn?`<button type="button" class="ghost" data-tc-cargar="${esc(ctx)}">Cargar el resumen…</button>`:''}
+      ${ed&&b.usd>0?`<label class="tcu-pesif" title="Convierte los dólares a pesos con esta cotización: en Registrados se ve un único total en pesos y en la orden de pago va en un solo movimiento."><input type="checkbox" data-tc-pesif="${esc(ctx)}"${o.pesif?' checked':''}> Pasar a pesos</label>`:''}</div>
     <div class="tcu-sec tcu-sec-ars"><div class="tcu-sec-tit">En pesos <small>(tipo de factura e IVA por movimiento)</small></div>${grupoPorTarjeta('ars')}</div>
     <div class="tcu-sec"><div class="tcu-sec-tit">En dólares</div>${grupoPorTarjeta('usd')}</div>
     <div class="tcu-sec"><div class="tcu-sec-tit">Impuestos <small>(una sola fecha para todos)</small></div>${impHtml}</div>
@@ -10043,7 +10167,7 @@ function tcUnicaHtml(entries,o){
 function filaDesgloseTarjetaUnica(r,totalCols){
   return `<tr class="cuotas-fila"><td></td><td colspan="${totalCols-1}"><div class="cuotas-box">
     <div class="cuotas-head">Resumen de <b>${esc(r.item)}</b> <span class="desg-edit">(el importe del ítem sale de este desglose: pesos + impuestos + dólares a la cotización)</span></div>
-    ${tcUnicaHtml(r.desglose||[],{ctx:r.id,cotiz:r.tcCotiz,rg:!!r.tcRG,delAttr:id=>`data-desg-del="${r.id}|${id}"`,cargarBtn:true})}</div></td></tr>`;
+    ${tcUnicaHtml(r.desglose||[],{ctx:r.id,cotiz:r.tcCotiz,rg:!!r.tcRG,pesif:!!r.tcPesificar,delAttr:id=>`data-desg-del="${r.id}|${id}"`,cargarBtn:true})}</div></td></tr>`;
 }
 // Aplica un cambio (RG 5617, cotización, movimiento a mano) sobre el formulario o sobre la fila del ítem.
 function tcRecalcForm(){
@@ -10063,6 +10187,7 @@ document.addEventListener('change',e=>{
   const t=e.target; if(!t||!t.dataset) return;
   if(t.dataset.tcm==='sec'){ const tj=t.closest('.tcu').querySelector('[data-tcm="tarjeta"]'); if(tj&&t.value==='usd'&&tarjetaFeli()) tj.value=tarjetaFeli(); return; }
   if(t.dataset.tcRg!==undefined){ const v=t.checked, ctx=t.dataset.tcRg; tcCambiar(ctx,r=>{ if(r) r.tcRG=v; else tcForm.rg=v; },v?'incluir DB.RG 5617 en el total':'sacar DB.RG 5617 del total',e); }
+  else if(t.dataset.tcPesif!==undefined){ const v=t.checked, ctx=t.dataset.tcPesif; tcCambiar(ctx,r=>{ if(r) r.tcPesificar=v; else tcForm.pesif=v; },v?'pasar los dólares a pesos':'volver a mostrar los dólares',e); }
   else if(t.dataset.tcCotiz!==undefined){ const v=digitos(t), ctx=t.dataset.tcCotiz; tcCambiar(ctx,r=>{ if(r) r.tcCotiz=v; else tcForm.cotiz=v; },'cotización del dólar',e); }
   else if(t.dataset.tcFc!==undefined){ const [ctx,id]=t.dataset.tcFc.split('|'), v=t.value;
     tcCambiar(ctx,r=>{ const d=(r?r.desglose:desgForm).find(x=>x.id===id); if(!d) return; d.tipoFac=v; d.iva=ivaSugeridoTc(d.bruto,v); },'tipo de factura',e); }
